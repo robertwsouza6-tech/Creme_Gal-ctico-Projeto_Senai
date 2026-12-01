@@ -1,0 +1,41 @@
+footer {
+    background-color: #15102f;
+    /* height: 100px; */
+}
+
+.box_info3 {
+    display: flex;
+    justify-content: space-evenly;
+    max-width: 406px;
+    font-size: 11px;
+    padding: 10px;
+
+}
+
+
+.footer_banner3 {
+    color: #ffffff;
+    padding: 25px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    height: 100%;
+}
+
+.footer_banner3 span {}
+
+.box_info3 a {
+    color: aliceblue;
+    text-decoration: none;
+    margin: 0px 10px;
+}
+
+
+.footer_banner3 span {
+    text-align: center;
+    font-size: 13px;
+}
+
+.colorido {
+    color: #6943a1;
+}
