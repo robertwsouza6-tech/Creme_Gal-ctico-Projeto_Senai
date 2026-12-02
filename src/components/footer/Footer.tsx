@@ -1,5 +1,5 @@
 import './Footer.css';
-import logo from '../../assets/img/logo.svg'
+import logoImg from '../../assets/Logo.png';
 
 function Footer() {
     return (

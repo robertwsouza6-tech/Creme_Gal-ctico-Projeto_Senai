@@ -1,25 +1,26 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import { Routes, Route } from 'react-router-dom';
+import './App.css';
+import Header from './components/header/Header';
+import Footer from './components/footer/Footer';
+import PaginaInicial from './pages/paginaInicial/PaginaInicial';
+import Menu from './pages/menu/Menu'
+import CadastroProdutos from './pages/cadastroProdutos/CadastroProdutos';
+import Cadastro from './pages/cadastro/Cadastro';
 
 function App() {
-  const [count, setCount] = useState(0)
-
   return (
     <>
       <Header />
       <Routes>
-        <Route path="/" element={<Home />} />
-        <Route path="/produtos" element={<ListaProdutos />} />
-        <Route path="/detalheProduto/:id" element={<DetProduto />} />
-        <Route path="/login" element={<Login />} />
-        <Route path="/admProdutos" element={<AdmProdutos />} />
+        <Route path="/" element={<PaginaInicial />} />
+        <Route path="/menu" element={<Menu />} />
+        <Route path="/cadastroProdutos" element={<CadastroProdutos />} />
+        <Route path="/cadastro" element={<Cadastro />} />
+        {/* <Route path="" element={</>}/> */}
       </Routes>
       <Footer />
     </>
-  )
+  );
 }
 
-export default App
+export default App;
