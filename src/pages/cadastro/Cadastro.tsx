@@ -1,56 +1,67 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import './Cadastro.css';
 
-interface NovoProduto {
+interface DadosCliente {
   nome: string;
-  preco: string;
-  categoria: string;
-  descricao: string;
-  estoque: string;
+  email: string;
+  telefone: string;
+  dataNascimento: string;
+  senha: string;
+  confirmarSenha: string;
 }
 
 function Cadastro() {
-  const [formData, setFormData] = useState<NovoProduto>({
-    nome: '',
-    preco: '',
-    categoria: '',
-    descricao: '',
-    estoque: '',
-  });
-  const [previewImagem, setPreviewImagem] = useState<string | null>(null);
+  const navigate = useNavigate();
+  const [modo, setModo] = useState<'login' | 'cadastro'>('login');
 
-  function handleChange(
-    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>
-  ) {
+  const [formData, setFormData] = useState<DadosCliente>({
+    nome: '',
+    email: '',
+    telefone: '',
+    dataNascimento: '',
+    senha: '',
+    confirmarSenha: '',
+  });
+
+  function handleChange(e: React.ChangeEvent<HTMLInputElement>) {
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
   }
 
-  function handleImagemChange(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (file) {
-      const urlTemporaria = URL.createObjectURL(file);
-      setPreviewImagem(urlTemporaria);
-    }
-  }
-
-  function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-
-    console.log('Produto cadastrado:', formData);
-    alert(`Produto "${formData.nome}" cadastrado com sucesso!`);
-
-    // Limpa os campos após salvar
+  function alternarModo(novoModo: 'login' | 'cadastro') {
+    setModo(novoModo);
     setFormData({
       nome: '',
-      preco: '',
-      categoria: '',
-      descricao: '',
-      estoque: '',
+      email: '',
+      telefone: '',
+      dataNascimento: '',
+      senha: '',
+      confirmarSenha: '',
     });
-    setPreviewImagem(null);
-    e.currentTarget.reset();
+  }
+
+  function handleSubmit(e: React.SyntheticEvent<HTMLFormElement>) {
+    e.preventDefault();
+
+    if (modo === 'login') {
+      console.log('Login realizado:', {
+        email: formData.email,
+        senha: formData.senha,
+      });
+      alert(`Bem-vindo(a) de volta, ${formData.email}!`);
+      navigate('/');
+      return;
+    }
+
+    if (formData.senha !== formData.confirmarSenha) {
+      alert('As senhas não coincidem. Verifique e tente novamente.');
+      return;
+    }
+
+    console.log('Cliente cadastrado:', formData);
+    alert(`Conta criada com sucesso! Bem-vindo(a) à galáxia, ${formData.nome}!`);
+    alternarModo('login');
   }
 
   return (
@@ -75,139 +86,205 @@ function Cadastro() {
               </svg>
             </Link>
             <div>
-              <span className="cs_span">- GESTÃO GALÁCTICA</span>
+              <span className="cs_span">- CLUBE DE VIAJANTES</span>
               <h2>
-                CADASTRAR <span className="h2_span">produto</span>
+                {modo === 'login' ? (
+                  <>
+                    ACESSAR <span className="h2_span">órbita.</span>
+                  </>
+                ) : (
+                  <>
+                    CRIAR <span className="h2_span">conta.</span>
+                  </>
+                )}
               </h2>
-              <p>Preencha as informações do produto abaixo.</p>
+              <p>
+                {modo === 'login'
+                  ? 'Entre com seu e-mail e senha para acompanhar seus pedidos.'
+                  : 'Preencha seus dados pessoais para ganhar vantagens cósmicas.'}
+              </p>
             </div>
           </div>
 
-          <form className="form_card" onSubmit={handleSubmit}>
-            <div className="form_group">
-              <label htmlFor="nome_produto">Nome do produto</label>
-              <input
-                type="text"
-                id="nome_produto"
-                name="nome"
-                value={formData.nome}
-                onChange={handleChange}
-                placeholder="Ex: Chocolate Cósmico"
-                required
-              />
+          <div className="form_card">
+            {/* Abas de alternância entre Login e Cadastro */}
+            <div className="auth_tabs">
+              <button
+                type="button"
+                className={`auth_tab ${modo === 'login' ? 'active' : ''}`}
+                onClick={() => alternarModo('login')}
+              >
+                Entrar
+              </button>
+              <button
+                type="button"
+                className={`auth_tab ${modo === 'cadastro' ? 'active' : ''}`}
+                onClick={() => alternarModo('cadastro')}
+              >
+                Criar Conta
+              </button>
             </div>
 
-            <div className="form_row">
-              <div className="form_group">
-                <label htmlFor="preco_produto">Preço (R$)</label>
-                <input
-                  type="number"
-                  step="0.01"
-                  min={0}
-                  id="preco_produto"
-                  name="preco"
-                  value={formData.preco}
-                  onChange={handleChange}
-                  placeholder="Ex: 15.00"
-                  required
-                />
-              </div>
-
-              <div className="form_group">
-                <label htmlFor="categoria_produto">Categoria</label>
-                <select
-                  id="categoria_produto"
-                  name="categoria"
-                  value={formData.categoria}
-                  onChange={handleChange}
-                  required
-                >
-                  <option value="" disabled>
-                    Selecione uma categoria
-                  </option>
-                  <option value="massa">🍦 Massa</option>
-                  <option value="sundae">🍨 Sundae</option>
-                  <option value="milkshake">🥤 Milk-shake</option>
-                  <option value="acai">💜 Açaí</option>
-                  <option value="picole">🍭 Picolés</option>
-                </select>
-              </div>
-            </div>
-
-            <div className="form_group">
-              <label htmlFor="descricao_produto">Descrição</label>
-              <textarea
-                id="descricao_produto"
-                name="descricao"
-                rows={3}
-                value={formData.descricao}
-                onChange={handleChange}
-                placeholder="Conte um pouco sobre o produto..."
-                required
-              />
-            </div>
-
-            <div className="form_row">
-              <div className="form_group">
-                <label htmlFor="imagem_produto">Imagem do produto</label>
-                <input
-                  type="file"
-                  id="imagem_produto"
-                  name="imagem_produto"
-                  accept="image/*"
-                  className="file_input"
-                  onChange={handleImagemChange}
-                  required
-                />
-                {previewImagem && (
-                  <img
-                    src={previewImagem}
-                    alt="Pré-visualização do produto"
-                    style={{
-                      marginTop: '10px',
-                      width: '100px',
-                      height: '100px',
-                      objectFit: 'cover',
-                      borderRadius: '10px',
-                    }}
+            <form className="auth_form" onSubmit={handleSubmit}>
+              {modo === 'cadastro' && (
+                <div className="form_group">
+                  <label htmlFor="nome_cliente">Nome completo</label>
+                  <input
+                    type="text"
+                    id="nome_cliente"
+                    name="nome"
+                    value={formData.nome}
+                    onChange={handleChange}
+                    placeholder="Ex: Mariana Costa"
+                    required
                   />
+                </div>
+              )}
+
+              <div className="form_group">
+                <label htmlFor="email_cliente">E-mail</label>
+                <input
+                  type="email"
+                  id="email_cliente"
+                  name="email"
+                  value={formData.email}
+                  onChange={handleChange}
+                  placeholder="seuemail@exemplo.com"
+                  required
+                />
+              </div>
+
+              {modo === 'cadastro' && (
+                <div className="form_row">
+                  <div className="form_group">
+                    <label htmlFor="telefone_cliente">Telefone / WhatsApp</label>
+                    <input
+                      type="tel"
+                      id="telefone_cliente"
+                      name="telefone"
+                      value={formData.telefone}
+                      onChange={handleChange}
+                      placeholder="(11) 99999-9999"
+                      required
+                    />
+                  </div>
+
+                  <div className="form_group">
+                    <label htmlFor="nascimento_cliente">Data de nascimento</label>
+                    <input
+                      type="date"
+                      id="nascimento_cliente"
+                      name="dataNascimento"
+                      value={formData.dataNascimento}
+                      onChange={handleChange}
+                      required
+                    />
+                  </div>
+                </div>
+              )}
+
+              <div className={modo === 'cadastro' ? 'form_row' : 'form_group'}>
+                <div className="form_group">
+                  <label htmlFor="senha_cliente">Senha</label>
+                  <input
+                    type="password"
+                    id="senha_cliente"
+                    name="senha"
+                    value={formData.senha}
+                    onChange={handleChange}
+                    placeholder="Mínimo 6 caracteres"
+                    minLength={6}
+                    required
+                  />
+                </div>
+
+                {modo === 'cadastro' && (
+                  <div className="form_group">
+                    <label htmlFor="confirmar_senha">Confirmar senha</label>
+                    <input
+                      type="password"
+                      id="confirmar_senha"
+                      name="confirmarSenha"
+                      value={formData.confirmarSenha}
+                      onChange={handleChange}
+                      placeholder="Repita sua senha"
+                      minLength={6}
+                      required
+                    />
+                  </div>
                 )}
               </div>
 
-              <div className="form_group">
-                <label htmlFor="estoque_produto">Quantidade em estoque</label>
-                <input
-                  type="number"
-                  min={0}
-                  id="estoque_produto"
-                  name="estoque"
-                  value={formData.estoque}
-                  onChange={handleChange}
-                  placeholder="Ex: 10"
-                  required
-                />
-              </div>
-            </div>
+              <button type="submit" className="submit_btn">
+                {modo === 'login' ? (
+                  <>
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      width={20}
+                      height={20}
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2.5"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
+                      <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" />
+                      <polyline points="10 17 15 12 10 7" />
+                      <line x1="15" y1="12" x2="3" y2="12" />
+                    </svg>
+                    Entrar na Conta
+                  </>
+                ) : (
+                  <>
+                    <svg
+                      xmlns="http://www.w3.org/2000/svg"
+                      width={20}
+                      height={20}
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2.5"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
+                      <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                      <circle cx="8.5" cy="7" r="4" />
+                      <line x1="20" y1="8" x2="20" y2="14" />
+                      <line x1="23" y1="11" x2="17" y2="11" />
+                    </svg>
+                    Concluir Cadastro
+                  </>
+                )}
+              </button>
 
-            <button type="submit" className="submit_btn">
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                width={20}
-                height={20}
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" />
-                <polyline points="17 21 17 13 7 13 7 21" />
-                <polyline points="7 3 7 8 15 8" />
-              </svg>
-              Salvar Produto
-            </button>
-          </form>
+              <p className="auth_switch_text">
+                {modo === 'login' ? (
+                  <>
+                    Ainda não tem conta?{' '}
+                    <button
+                      type="button"
+                      className="auth_link_btn"
+                      onClick={() => alternarModo('cadastro')}
+                    >
+                      Cadastre-se agora
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    Já possui cadastro?{' '}
+                    <button
+                      type="button"
+                      className="auth_link_btn"
+                      onClick={() => alternarModo('login')}
+                    >
+                      Fazer login
+                    </button>
+                  </>
+                )}
+              </p>
+            </form>
+          </div>
         </div>
       </section>
     </main>

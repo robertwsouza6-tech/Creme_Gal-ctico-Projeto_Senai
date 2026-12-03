@@ -20,13 +20,10 @@ function Header() {
               <Link to="/menu">Sabores</Link>
             </li>
             <li>
-              <a href="#nossa-galaxia">Nossa galáxia</a>
+              <a href="/penultimaPagina">Nossa galáxia</a>
             </li>
             <li>
-              <a href="#lojas">Lojas</a>
-            </li>
-            <li>
-              <a href="#cadastro">Cadastro</a>
+              <a href="/cadastro">Cadastro</a>
             </li>
           </ul>
         </nav>
@@ -34,7 +31,7 @@ function Header() {
         <button
           type="button"
           className="header_explore_btn"
-          onClick={() => navigate('/menu')}
+          onClick={() => navigate('/cadastroProdutos')}
         >
           Explorar sabores
           <svg

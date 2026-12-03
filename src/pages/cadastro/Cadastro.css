@@ -23,6 +23,7 @@ html, body {
   padding: 60px 20px;
   background-color: var(--primary-color);
   width: 100%;
+  min-height: calc(100vh - 140px);
 }
 
 .register_container {
@@ -70,7 +71,7 @@ html, body {
   font-stretch: condensed;
   font-weight: 600;
   line-height: 0.9;
-  letter-spacing: -.05em;
+  letter-spacing: -0.05em;
   text-transform: uppercase;
   word-break: break-word;
 }
@@ -90,11 +91,51 @@ html, body {
   padding: 36px;
   display: flex;
   flex-direction: column;
-  gap: 22px;
+  gap: 24px;
   box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4);
   position: relative;
   overflow: hidden;
   width: 100%;
+}
+
+/* Abas Entrar / Criar Conta */
+.auth_tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  background: rgba(10, 7, 24, 0.65);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 14px;
+  padding: 5px;
+  gap: 6px;
+}
+
+.auth_tab {
+  background: transparent;
+  border: none;
+  color: var(--tertiary-color);
+  font-family: var(--font-family);
+  font-size: 14px;
+  font-weight: 600;
+  padding: 11px;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: all 0.25s ease;
+}
+
+.auth_tab:hover {
+  color: #fff;
+}
+
+.auth_tab.active {
+  background-color: var(--secondary-color);
+  color: #fff;
+  box-shadow: 0 4px 12px rgba(105, 67, 161, 0.4);
+}
+
+.auth_form {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
 }
 
 .form_row {
@@ -119,6 +160,10 @@ html, body {
 }
 
 .form_group input[type="text"],
+.form_group input[type="email"],
+.form_group input[type="tel"],
+.form_group input[type="date"],
+.form_group input[type="password"],
 .form_group input[type="number"],
 .form_group select,
 .form_group textarea,
@@ -133,6 +178,7 @@ html, body {
   font-size: 14px;
   outline: none;
   transition: all 0.3s ease;
+  color-scheme: dark;
 }
 
 .form_group input::placeholder,
@@ -148,50 +194,9 @@ html, body {
   box-shadow: 0 0 12px rgba(215, 255, 98, 0.15);
 }
 
-.form_group textarea {
-  resize: vertical;
-  min-height: 90px;
-}
-
-.form_group select {
-  cursor: pointer;
-  appearance: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23D7FF62' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: right 16px center;
-  padding-right: 40px;
-}
-
-.form_group select option {
-  background-color: var(--primary-color);
-  color: #fff;
-}
-
-.file_input {
-  padding: 10px 12px;
-}
-
-.file_input::file-selector-button {
-  background: var(--secondary-color);
-  color: #fff;
-  border: none;
-  font-family: var(--font-family);
-  font-size: 12px;
-  font-weight: 600;
-  padding: 6px 12px;
-  border-radius: 8px;
-  cursor: pointer;
-  margin-right: 12px;
-  transition: background 0.2s ease;
-}
-
-.file_input::file-selector-button:hover {
-  background-color: var(--secondary-color);
-}
-
 .submit_btn {
   width: 100%;
-  margin-top: 10px;
+  margin-top: 6px;
   background-color: var(--accent-color);
   color: var(--primary-color);
   border: none;
@@ -212,11 +217,32 @@ html, body {
 .submit_btn:hover {
   transform: translateY(-2px);
   box-shadow: 0 8px 20px rgba(215, 255, 98, 0.3);
-  background-color: var(--accent-color);
 }
 
 .submit_btn:active {
   transform: translateY(0);
+}
+
+.auth_switch_text {
+  text-align: center;
+  color: var(--tertiary-color);
+  font-family: var(--font-family);
+  font-size: 13px;
+}
+
+.auth_link_btn {
+  background: none;
+  border: none;
+  color: var(--accent-color);
+  font-family: var(--font-family);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.auth_link_btn:hover {
+  opacity: 0.85;
 }
 
 @media (max-width: 600px) {

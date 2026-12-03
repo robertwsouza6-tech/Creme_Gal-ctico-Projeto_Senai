@@ -37,11 +37,6 @@ export function PaginaInicial() {
             </a>
           </div>
         </div>
-
-        <div className="scroll_indicator">
-          <span>ROLE PARA DESCOBRIR</span>
-          <div className="scroll_line"></div>
-        </div>
       </section>
 
       <section className="story_section">

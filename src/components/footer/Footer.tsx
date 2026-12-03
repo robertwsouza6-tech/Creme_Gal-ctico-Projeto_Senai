@@ -5,15 +5,15 @@ function Footer() {
     return (
         <footer>
             <div className="footer_banner3">
-                <img src="../img/Group 17.png" alt="" />
+                <img src={logoImg} alt="" />
                 <span>
                     Sorvetes artesanais para terráqueos curiosos <br />
                     <span>© 2025 Creme Galáctico</span>
                 </span>
                 <nav className="box_info3">
-                    <a href="">Instagram</a>
-                    <a href="">Tik Tok</a>
-                    <a href="">Contatos</a>
+                    <a href="https://instagram.com">Instagram</a>
+                    <a href="https://tiktok.com">Tik Tok</a>
+                    <a href="https://wa.me">Contatos</a>
                 </nav>
             </div>
         </footer>

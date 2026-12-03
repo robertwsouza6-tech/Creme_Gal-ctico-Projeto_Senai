@@ -135,25 +135,6 @@ body {
   align-items: center;
 }
 
-.scroll_indicator {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  margin-top: 40px;
-}
-
-.scroll_indicator span {
-  font-size: 11px;
-  letter-spacing: 2px;
-  color: var(--tertiary-color);
-}
-
-.scroll_line {
-  width: 80px;
-  height: 1px;
-  background: rgba(255, 255, 255, 0.2);
-}
-
 .story_section {
   display: grid;
   grid-template-columns: 1fr 1fr;
