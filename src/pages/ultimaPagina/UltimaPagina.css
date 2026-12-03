@@ -1,0 +1,24 @@
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: "Bricolage Grotesque", sans-serif;
+}
+
+
+
+body {
+
+    /* background-color: #6943a1; */
+    width: 100%;
+}
+
+.text4 p{
+    color: #d7ff62;
+
+
+}
+ 
+.text4 h2{
+    font-size: 74px;
+}
