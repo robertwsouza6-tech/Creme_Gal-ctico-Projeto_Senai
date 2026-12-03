@@ -1,4 +1,4 @@
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, NavLink, useNavigate } from 'react-router-dom';
 import './Header.css';
 import { useState } from 'react';
 import logoImg from '../../assets/Logo.png';
@@ -17,13 +17,13 @@ function Header() {
         <nav className="header_nav">
           <ul>
             <li>
-              <Link to="/menu">Sabores</Link>
+              <NavLink to="/menu">Sabores</NavLink>
             </li>
             <li>
-              <a href="/penultimaPagina">Nossa galáxia</a>
+              <NavLink to="/penultimaPagina">Nossa galáxia</NavLink>
             </li>
             <li>
-              <a href="/cadastro">Cadastro</a>
+              <NavLink to="/cadastro">Cadastro</NavLink>
             </li>
           </ul>
         </nav>

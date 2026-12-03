@@ -1,3 +1,17 @@
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+:root {
+    --primary-color: #15102F;
+    --secondary-color: #6943A1;
+    --accent-color: #D7FF62;
+    --tertiary-color: #FFFFFFB3;
+    --border-color: rgba(255, 255, 255, 0.08);
+}
+
 header {
     background-color: var(--primary-color);
     position: relative;
@@ -22,6 +36,7 @@ header {
     object-fit: contain;
     flex-shrink: 0;
 }
+
 
 .header_nav {
     position: absolute;
@@ -48,7 +63,16 @@ header {
     color: var(--accent-color);
 }
 
+.header_nav a:hover,
+.header_nav a.active {
+    color: var(--accent-color);
+}
+
 .header_explore_btn {
+    background: none;      
+    border: none;           
+    cursor: pointer;        
+    font-family: inherit;  
     color: var(--tertiary-color);
     text-decoration: none;
     font-size: 14px;
