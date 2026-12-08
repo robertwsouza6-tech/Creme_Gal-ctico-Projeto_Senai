@@ -44,6 +44,15 @@ function CadastroProdutos() {
     reader.readAsDataURL(file);
   }
 
+  function handleRemoverImagem(event: React.MouseEvent<HTMLButtonElement>) {
+    event.stopPropagation();
+    setNomeArquivo('');
+    setImagemBase64('');
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
+  }
+
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
 
@@ -154,10 +163,9 @@ function CadastroProdutos() {
               <div className="form_group">
                 <label>Imagem do Produto</label>
                 <div
-                  className="upload_area"
+                  className={`upload_area ${imagemBase64 ? 'com_imagem' : ''}`}
                   id="uploadArea"
                   onClick={handleAreaClick}
-                  style={{ cursor: 'pointer' }}
                 >
                   <input
                     ref={fileInputRef}
@@ -168,33 +176,51 @@ function CadastroProdutos() {
                     onChange={handleFileChange}
                     hidden
                   />
-                  <div className="upload_content">
-                    <svg
-                      xmlns="http://www.w3.org/2000/svg"
-                      width={32}
-                      height={32}
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="1.5"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    >
-                      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                      <polyline points="17 8 12 3 7 8" />
-                      <line x1={12} y1={3} x2={12} y2={15} />
-                    </svg>
-                    {nomeArquivo ? (
-                      <p>
-                        Arquivo selecionado: <span>{nomeArquivo}</span>
-                      </p>
-                    ) : (
+
+                  {imagemBase64 ? (
+                    <div className="upload_preview_wrapper">
+                      <img
+                        src={imagemBase64}
+                        alt={nome || 'Pré-visualização do produto'}
+                        className="upload_preview_img"
+                      />
+                      <div className="upload_preview_info">
+                        <p>
+                          Imagem carregada: <span>{nomeArquivo}</span>
+                        </p>
+                        <small>Clique na imagem para trocar ou remova abaixo</small>
+                        <button
+                          type="button"
+                          className="btn_remover_preview"
+                          onClick={handleRemoverImagem}
+                        >
+                          Remover imagem
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="upload_content">
+                      <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        width={32}
+                        height={32}
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.5"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      >
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                        <polyline points="17 8 12 3 7 8" />
+                        <line x1={12} y1={3} x2={12} y2={15} />
+                      </svg>
                       <p>
                         Arraste uma imagem ou <span>clique para selecionar</span>
                       </p>
-                    )}
-                    <small>PNG, JPG ou WEBP • Máx. 5MB (opcional)</small>
-                  </div>
+                      <small>PNG, JPG ou WEBP • Máx. 5MB (opcional)</small>
+                    </div>
+                  )}
                 </div>
               </div>
 

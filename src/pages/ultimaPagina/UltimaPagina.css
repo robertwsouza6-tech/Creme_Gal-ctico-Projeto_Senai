@@ -66,7 +66,7 @@
   margin-right: auto;
 }
 
-/* Bloco da Nota 4,9 */
+/* Bloco da Nota Média */
 .box_text {
   margin-bottom: 48px;
 }
@@ -128,10 +128,35 @@
   background: rgba(105, 67, 161, 0.18);
 }
 
+.card_depoimento_topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
 .estrelas {
   color: #d7ff62;
   font-size: 18px;
   letter-spacing: 3px;
+}
+
+.btn_excluir_comentario {
+  background-color: rgba(220, 38, 38, 0.15);
+  color: #fca5a5;
+  border: 1px solid rgba(239, 68, 68, 0.35);
+  border-radius: 999px;
+  padding: 5px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
+}
+
+.btn_excluir_comentario:hover {
+  background-color: #ef4444;
+  color: #ffffff;
+  transform: scale(1.05);
 }
 
 .depoimento_texto {

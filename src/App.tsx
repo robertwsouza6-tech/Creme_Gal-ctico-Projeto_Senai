@@ -8,7 +8,6 @@ import PaginaInicial from './pages/paginaInicial/PaginaInicial';
 import Menu from './pages/menu/Menu';
 import CadastroProdutos from './pages/cadastroProdutos/CadastroProdutos';
 import Cadastro from './pages/cadastro/Cadastro';
-import PenultimaPagina from './pages/penultimaPagina/PenultimaPagina';
 import UltimaPagina from './pages/ultimaPagina/UltimaPagina';
 
 function RotaAdmin({ children }: { children: ReactNode }) {
@@ -33,7 +32,6 @@ function App() {
             }
           />
           <Route path="/cadastro" element={<Cadastro />} />
-          <Route path="/penultimaPagina" element={<PenultimaPagina />} />
           <Route path="/ultimaPagina" element={<UltimaPagina />} />
         </Routes>
         <Footer />

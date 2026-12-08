@@ -1,7 +1,16 @@
+import { Link } from 'react-router-dom';
+import { useProdutos } from '../../context/ProdutosContext';
 import './PaginaInicial.css';
-import SundaeCosmicoImg from '../../assets/Sundae Cósmico em Terreno Lunar.png'
+import SundaeCosmicoImg from '../../assets/Sundae Cósmico em Terreno Lunar.png';
 
 export function PaginaInicial() {
+  const { categorias } = useProdutos();
+
+  const totalSabores = categorias.reduce(
+    (total, categoria) => total + categoria.itens.length,
+    0
+  );
+
   return (
     <main>
       <section className="hero_section">
@@ -16,7 +25,7 @@ export function PaginaInicial() {
               galáxia distante.
             </p>
 
-            <a href="#menu" className="hero_btn">
+            <Link to="/menu" className="hero_btn">
               Iniciar viagem
               <span className="btn_arrow">
                 <svg
@@ -34,7 +43,7 @@ export function PaginaInicial() {
                   <polyline points="12 5 19 12 12 19"></polyline>
                 </svg>
               </span>
-            </a>
+            </Link>
           </div>
         </div>
       </section>
@@ -61,7 +70,7 @@ export function PaginaInicial() {
 
           <div className="story_stats">
             <div className="stat_item">
-              <h3>18</h3>
+              <h3>{totalSabores}</h3>
               <p>SABORES EM ROTAÇÃO</p>
             </div>
             <div className="stat_item">

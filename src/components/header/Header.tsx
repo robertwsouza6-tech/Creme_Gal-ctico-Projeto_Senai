@@ -32,17 +32,11 @@ function Header() {
               </NavLink>
             </li>
             <li>
-              <NavLink to="/penultimaPagina" onClick={fecharMenu}>
-                Nossa galáxia
-              </NavLink>
-            </li>
-            <li>
-              <NavLink to="/cadastro" onClick={fecharMenu}>
-                Cadastro
+              <NavLink to="/ultimaPagina" onClick={fecharMenu}>
+                Avaliações
               </NavLink>
             </li>
 
-            {/* Aparece SOMENTE quando você é administrador */}
             {isAdmin && (
               <li>
                 <NavLink to="/cadastroProdutos" onClick={fecharMenu}>
@@ -66,10 +60,10 @@ function Header() {
                   className="header_explore_btn"
                   onClick={() => {
                     fecharMenu();
-                    navigate('/menu');
+                    navigate('/cadastro');
                   }}
                 >
-                  Explorar sabores
+                  Embarcar
                   <svg
                     xmlns="http://www.w3.org/2000/svg"
                     width={16}
@@ -102,9 +96,9 @@ function Header() {
           <button
             type="button"
             className="header_explore_btn desktop_only_btn"
-            onClick={() => navigate('/menu')}
+            onClick={() => navigate('/cadastro')}
           >
-            Explorar sabores
+            Embarcar
             <svg
               xmlns="http://www.w3.org/2000/svg"
               width={16}
