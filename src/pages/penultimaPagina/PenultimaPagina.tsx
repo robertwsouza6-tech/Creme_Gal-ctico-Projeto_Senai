@@ -28,7 +28,7 @@ function PenultimaPagina() {
           <button
             type="button"
             className="btn_avaliacoes"
-            onClick={() => navigate('/avaliacoes')}
+            onClick={() => navigate('/ultimaPagina')}
           >
             <span>Avaliações</span>
             <img src={Seta} alt="" className="seta_icon" width={20} height={20} />

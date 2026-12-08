@@ -135,13 +135,49 @@ html, body {
 .auth_form {
   display: flex;
   flex-direction: column;
-  gap: 22px;
+  gap: 20px;
 }
 
 .form_row {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 20px;
+  gap: 18px;
+}
+
+/* --- Divisor e Grade de Endereço de Entrega --- */
+.address_divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 4px;
+}
+
+.address_divider::before,
+.address_divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.address_divider span {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: var(--accent-color);
+}
+
+.form_row_address_top {
+  display: grid;
+  grid-template-columns: 0.45fr 1fr;
+  gap: 18px;
+}
+
+.form_row_address_bottom {
+  display: grid;
+  grid-template-columns: 0.45fr 1fr 0.85fr;
+  gap: 18px;
 }
 
 .form_group {
@@ -192,6 +228,62 @@ html, body {
   border-color: var(--accent-color);
   background: rgba(10, 7, 24, 0.85);
   box-shadow: 0 0 12px rgba(215, 255, 98, 0.15);
+}
+
+/* --- Checkbox Obrigatório de Termos de Privacidade --- */
+.terms_checkbox_label {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 12px;
+  padding: 14px 16px;
+  cursor: pointer;
+  color: var(--tertiary-color);
+  font-family: var(--font-family);
+  font-size: 13px;
+  line-height: 1.45;
+  transition: border-color 0.25s ease;
+}
+
+.terms_checkbox_label:hover {
+  border-color: rgba(215, 255, 98, 0.4);
+}
+
+.terms_checkbox_label input[type="checkbox"] {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 18px;
+  height: 18px;
+  min-width: 18px;
+  margin-top: 2px;
+  border-radius: 5px;
+  border: 1.5px solid rgba(255, 255, 255, 0.35);
+  background: rgba(10, 7, 24, 0.8);
+  cursor: pointer;
+  display: grid;
+  place-content: center;
+  transition: all 0.2s ease;
+}
+
+.terms_checkbox_label input[type="checkbox"]:checked {
+  background-color: var(--accent-color);
+  border-color: var(--accent-color);
+}
+
+.terms_checkbox_label input[type="checkbox"]:checked::before {
+  content: "";
+  width: 10px;
+  height: 10px;
+  clip-path: polygon(14% 44%, 0 65%, 50% 100%, 100% 16%, 80% 0%, 43% 62%);
+  background-color: var(--primary-color);
+}
+
+.terms_link {
+  color: var(--accent-color);
+  font-weight: 600;
+  text-decoration: underline;
 }
 
 .submit_btn {
@@ -245,8 +337,10 @@ html, body {
   opacity: 0.85;
 }
 
-@media (max-width: 600px) {
-  .form_row {
+@media (max-width: 650px) {
+  .form_row,
+  .form_row_address_top,
+  .form_row_address_bottom {
     grid-template-columns: 1fr;
   }
 

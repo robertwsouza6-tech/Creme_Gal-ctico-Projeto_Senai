@@ -1,9 +1,29 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext';
+import { useProdutos } from '../../context/ProdutosContext';
 import './CadastroProdutos.css';
 
 function CadastroProdutos() {
+  const { isAdmin, usuarioLogado } = useAuth();
+  const { adicionarProduto } = useProdutos();
+  const navigate = useNavigate();
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const [nome, setNome] = useState('');
+  const [preco, setPreco] = useState('');
+  const [categoria, setCategoria] = useState('');
+  const [descricao, setDescricao] = useState('');
   const [nomeArquivo, setNomeArquivo] = useState<string>('');
+  const [imagemBase64, setImagemBase64] = useState<string>('');
+
+  useEffect(() => {
+    if (!isAdmin) {
+      navigate('/cadastro', { replace: true });
+    }
+  }, [isAdmin, navigate]);
+
+  if (!isAdmin) return null;
 
   function handleAreaClick() {
     fileInputRef.current?.click();
@@ -11,14 +31,32 @@ function CadastroProdutos() {
 
   function handleFileChange(event: React.ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
-    if (file) {
-      setNomeArquivo(file.name);
-    }
+    if (!file) return;
+
+    setNomeArquivo(file.name);
+
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      if (typeof reader.result === 'string') {
+        setImagemBase64(reader.result);
+      }
+    };
+    reader.readAsDataURL(file);
   }
 
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    alert('Produto cadastrado com sucesso!');
+
+    adicionarProduto({
+      nome,
+      preco,
+      categoriaId: categoria,
+      descricao,
+      imagemBase64: imagemBase64 || undefined,
+    });
+
+    alert(`Produto "${nome}" cadastrado e adicionado ao Menu por ${usuarioLogado || 'Administrador'}!`);
+    navigate('/menu');
   }
 
   return (
@@ -34,8 +72,8 @@ function CadastroProdutos() {
                 NO <span className="h2_span">universo.</span>
               </h1>
               <p>
-                Cadastre um novo produto e expanda a galáxia de sabores da Creme
-                Galáctico.
+                Olá, <strong>{usuarioLogado || 'Administrador'}</strong>! Cadastre
+                um novo produto e expanda a galáxia de sabores da Creme Galáctico.
               </p>
             </div>
             <div className="orb_decoration orb_1" />
@@ -57,13 +95,15 @@ function CadastroProdutos() {
                   id="nome"
                   name="nome"
                   placeholder="Ex: Nebulosa de Morango"
+                  value={nome}
+                  onChange={(e) => setNome(e.target.value)}
                   required
                 />
               </div>
 
               <div className="form_row">
                 <div className="form_group">
-                  <label htmlFor="preco">Preço por quilo (R$)</label>
+                  <label htmlFor="preco">Preço (R$)</label>
                   <input
                     type="number"
                     id="preco"
@@ -71,25 +111,29 @@ function CadastroProdutos() {
                     placeholder="0,00"
                     step="0.01"
                     min={0}
+                    value={preco}
+                    onChange={(e) => setPreco(e.target.value)}
                     required
                   />
                 </div>
 
                 <div className="form_group">
-                  <label htmlFor="categoria">Categoria</label>
+                  <label htmlFor="categoria">Categoria no Menu</label>
                   <select
                     id="categoria"
                     name="categoria"
-                    defaultValue=""
+                    value={categoria}
+                    onChange={(e) => setCategoria(e.target.value)}
                     required
                   >
                     <option value="" disabled>
                       Selecione
                     </option>
-                    <option value="classicos">Clássicos Cósmicos</option>
-                    <option value="especiais">Edição Especial</option>
-                    <option value="sazonais">Sazonais</option>
-                    <option value="premium">Premium Galáctico</option>
+                    <option value="massa">🍦 Massa</option>
+                    <option value="sundae">🍨 Sundae</option>
+                    <option value="milkshake">🥤 Milk-shake</option>
+                    <option value="acai">💜 Açaí</option>
+                    <option value="picoles">🍭 Picolés</option>
                   </select>
                 </div>
               </div>
@@ -101,6 +145,8 @@ function CadastroProdutos() {
                   name="descricao"
                   rows={5}
                   placeholder="Conte a história e os ingredientes deste sabor..."
+                  value={descricao}
+                  onChange={(e) => setDescricao(e.target.value)}
                   required
                 />
               </div>
@@ -147,13 +193,17 @@ function CadastroProdutos() {
                         Arraste uma imagem ou <span>clique para selecionar</span>
                       </p>
                     )}
-                    <small>PNG, JPG ou WEBP • Máx. 5MB</small>
+                    <small>PNG, JPG ou WEBP • Máx. 5MB (opcional)</small>
                   </div>
                 </div>
               </div>
 
               <div className="form_actions">
-                <button type="button" className="btn_secondary">
+                <button
+                  type="button"
+                  className="btn_secondary"
+                  onClick={() => navigate('/menu')}
+                >
                   Cancelar
                 </button>
                 <button type="submit" className="btn_primary">

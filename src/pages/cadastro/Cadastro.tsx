@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext';
 import './Cadastro.css';
 
 interface DadosCliente {
@@ -7,12 +8,19 @@ interface DadosCliente {
   email: string;
   telefone: string;
   dataNascimento: string;
+  cep: string;
+  endereco: string;
+  numero: string;
+  bairro: string;
+  complemento: string;
   senha: string;
   confirmarSenha: string;
+  aceiteTermos: boolean;
 }
 
 function Cadastro() {
   const navigate = useNavigate();
+  const { entrarComoUsuario } = useAuth();
   const [modo, setModo] = useState<'login' | 'cadastro'>('login');
 
   const [formData, setFormData] = useState<DadosCliente>({
@@ -20,13 +28,22 @@ function Cadastro() {
     email: '',
     telefone: '',
     dataNascimento: '',
+    cep: '',
+    endereco: '',
+    numero: '',
+    bairro: '',
+    complemento: '',
     senha: '',
     confirmarSenha: '',
+    aceiteTermos: false,
   });
 
   function handleChange(e: React.ChangeEvent<HTMLInputElement>) {
-    const { name, value } = e.target;
-    setFormData((prev) => ({ ...prev, [name]: value }));
+    const { name, value, type, checked } = e.target;
+    setFormData((prev) => ({
+      ...prev,
+      [name]: type === 'checkbox' ? checked : value,
+    }));
   }
 
   function alternarModo(novoModo: 'login' | 'cadastro') {
@@ -36,8 +53,14 @@ function Cadastro() {
       email: '',
       telefone: '',
       dataNascimento: '',
+      cep: '',
+      endereco: '',
+      numero: '',
+      bairro: '',
+      complemento: '',
       senha: '',
       confirmarSenha: '',
+      aceiteTermos: false,
     });
   }
 
@@ -45,12 +68,15 @@ function Cadastro() {
     e.preventDefault();
 
     if (modo === 'login') {
-      console.log('Login realizado:', {
-        email: formData.email,
-        senha: formData.senha,
-      });
-      alert(`Bem-vindo(a) de volta, ${formData.email}!`);
-      navigate('/');
+      const ehAdmin = entrarComoUsuario('', formData.email, formData.senha);
+
+      if (ehAdmin) {
+        alert('Bem-vindo(a), Administrador! O acesso aos produtos foi liberado.');
+        navigate('/cadastroProdutos');
+      } else {
+        alert(`Bem-vindo(a) de volta, ${formData.email}!`);
+        navigate('/');
+      }
       return;
     }
 
@@ -59,9 +85,26 @@ function Cadastro() {
       return;
     }
 
-    console.log('Cliente cadastrado:', formData);
-    alert(`Conta criada com sucesso! Bem-vindo(a) à galáxia, ${formData.nome}!`);
-    alternarModo('login');
+    if (!formData.aceiteTermos) {
+      alert('Você precisa aceitar os Termos de Privacidade para concluir o cadastro.');
+      return;
+    }
+
+    const ehAdmin = entrarComoUsuario(
+      formData.nome,
+      formData.email,
+      formData.senha
+    );
+
+    if (ehAdmin) {
+      alert(
+        `Conta de Administrador ativada, ${formData.nome}! O link "Cadastrar produtos" já aparece no menu.`
+      );
+      navigate('/cadastroProdutos');
+    } else {
+      alert(`Conta criada com sucesso! Bem-vindo(a) à galáxia, ${formData.nome}!`);
+      navigate('/');
+    }
   }
 
   return (
@@ -101,7 +144,7 @@ function Cadastro() {
               <p>
                 {modo === 'login'
                   ? 'Entre com seu e-mail e senha para acompanhar seus pedidos.'
-                  : 'Preencha seus dados pessoais para ganhar vantagens cósmicas.'}
+                  : 'Preencha seus dados pessoais e de entrega para receber nossos sabores.'}
               </p>
             </div>
           </div>
@@ -155,32 +198,108 @@ function Cadastro() {
               </div>
 
               {modo === 'cadastro' && (
-                <div className="form_row">
-                  <div className="form_group">
-                    <label htmlFor="telefone_cliente">Telefone / WhatsApp</label>
-                    <input
-                      type="tel"
-                      id="telefone_cliente"
-                      name="telefone"
-                      value={formData.telefone}
-                      onChange={handleChange}
-                      placeholder="(11) 99999-9999"
-                      required
-                    />
+                <>
+                  <div className="form_row">
+                    <div className="form_group">
+                      <label htmlFor="telefone_cliente">Telefone / WhatsApp</label>
+                      <input
+                        type="tel"
+                        id="telefone_cliente"
+                        name="telefone"
+                        value={formData.telefone}
+                        onChange={handleChange}
+                        placeholder="(11) 99999-9999"
+                        required
+                      />
+                    </div>
+
+                    <div className="form_group">
+                      <label htmlFor="nascimento_cliente">Data de nascimento</label>
+                      <input
+                        type="date"
+                        id="nascimento_cliente"
+                        name="dataNascimento"
+                        value={formData.dataNascimento}
+                        onChange={handleChange}
+                        required
+                      />
+                    </div>
                   </div>
 
-                  <div className="form_group">
-                    <label htmlFor="nascimento_cliente">Data de nascimento</label>
-                    <input
-                      type="date"
-                      id="nascimento_cliente"
-                      name="dataNascimento"
-                      value={formData.dataNascimento}
-                      onChange={handleChange}
-                      required
-                    />
+                  {/* Seção de Endereço de Entrega */}
+                  <div className="address_divider">
+                    <span>Endereço de Entrega</span>
                   </div>
-                </div>
+
+                  <div className="form_row_address_top">
+                    <div className="form_group">
+                      <label htmlFor="cep_cliente">CEP</label>
+                      <input
+                        type="text"
+                        id="cep_cliente"
+                        name="cep"
+                        value={formData.cep}
+                        onChange={handleChange}
+                        placeholder="00000-000"
+                        maxLength={9}
+                        required
+                      />
+                    </div>
+
+                    <div className="form_group">
+                      <label htmlFor="endereco_cliente">Rua / Avenida</label>
+                      <input
+                        type="text"
+                        id="endereco_cliente"
+                        name="endereco"
+                        value={formData.endereco}
+                        onChange={handleChange}
+                        placeholder="Ex: Av. Via Láctea"
+                        required
+                      />
+                    </div>
+                  </div>
+
+                  <div className="form_row_address_bottom">
+                    <div className="form_group">
+                      <label htmlFor="numero_cliente">Número</label>
+                      <input
+                        type="text"
+                        id="numero_cliente"
+                        name="numero"
+                        value={formData.numero}
+                        onChange={handleChange}
+                        placeholder="Ex: 420"
+                        required
+                      />
+                    </div>
+
+                    <div className="form_group">
+                      <label htmlFor="bairro_cliente">Bairro</label>
+                      <input
+                        type="text"
+                        id="bairro_cliente"
+                        name="bairro"
+                        value={formData.bairro}
+                        onChange={handleChange}
+                        placeholder="Ex: Jardim Estelar"
+                        required
+                      />
+                    </div>
+
+                    <div className="form_group">
+                      <label htmlFor="complemento_cliente">Complemento</label>
+                      <input
+                        type="text"
+                        id="complemento_cliente"
+                        name="complemento"
+                        value={formData.complemento}
+                        onChange={handleChange}
+                        placeholder="Apto, bloco (opcional)"
+                      />
+                    </div>
+                  </div>
+                </>
               )}
 
               <div className={modo === 'cadastro' ? 'form_row' : 'form_group'}>
@@ -214,6 +333,27 @@ function Cadastro() {
                   </div>
                 )}
               </div>
+
+              {/* Caixinha obrigatória de Termos de Privacidade */}
+              {modo === 'cadastro' && (
+                <label className="terms_checkbox_label" htmlFor="aceite_termos">
+                  <input
+                    type="checkbox"
+                    id="aceite_termos"
+                    name="aceiteTermos"
+                    checked={formData.aceiteTermos}
+                    onChange={handleChange}
+                    required
+                  />
+                  <span>
+                    Li e concordo com os{' '}
+                    <Link to="/paginaInicial" className="terms_link">
+                      Termos de Uso e Política de Privacidade
+                    </Link>{' '}
+                    da Creme Galáctico. *
+                  </span>
+                </label>
+              )}
 
               <button type="submit" className="submit_btn">
                 {modo === 'login' ? (
