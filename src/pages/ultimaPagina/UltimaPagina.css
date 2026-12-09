@@ -142,6 +142,9 @@
 }
 
 .btn_excluir_comentario {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
   background-color: rgba(220, 38, 38, 0.15);
   color: #fca5a5;
   border: 1px solid rgba(239, 68, 68, 0.35);
@@ -150,7 +153,19 @@
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
-  transition: background-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
+  transition:
+    opacity 0.2s ease,
+    visibility 0.2s ease,
+    background-color 0.2s ease,
+    color 0.2s ease,
+    transform 0.2s ease;
+}
+
+.card_depoimento:hover .btn_excluir_comentario,
+.card_depoimento:focus-within .btn_excluir_comentario {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
 }
 
 .btn_excluir_comentario:hover {
@@ -186,6 +201,11 @@
   font-weight: 500;
 }
 
+.autor_piloto_nota {
+  color: rgba(255, 255, 255, 0.65);
+  font-size: 11px;
+}
+
 /* --- Formulário de Nova Avaliação --- */
 .avaliar_container {
   background: rgba(105, 67, 161, 0.14);
@@ -215,16 +235,55 @@
   gap: 20px;
 }
 
-.avaliar_estrelas_box {
-  display: flex;
-  align-items: center;
-  gap: 16px;
+.avaliar_estrelas_dupla {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
 }
 
-.avaliar_estrelas_box label {
-  font-size: 15px;
+.avaliar_estrelas_box,
+.avaliar_entregador_box {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 10px;
+  background: rgba(10, 7, 24, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 16px;
+  padding: 16px 20px;
+}
+
+.avaliar_estrelas_box label,
+.avaliar_entregador_box label {
+  font-size: 14px;
   font-weight: 600;
-  color: rgba(255, 255, 255, 0.85);
+  color: rgba(255, 255, 255, 0.9);
+  display: block;
+}
+
+.entregador_mini_info {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.entregador_mini_avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: #6943a1;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.entregador_mini_info small {
+  color: #d7ff62;
+  font-size: 12px;
 }
 
 .estrelas_interativas {
@@ -332,6 +391,11 @@
   font-weight: 600;
 }
 
+.link_ver_radar {
+  color: #ffffff;
+  text-decoration: underline;
+}
+
 /* Linha divisória */
 .box_comentarios hr {
   border: none;
@@ -406,8 +470,20 @@
 }
 
 /* ------------ Responsividade -------------- */
+@media (hover: none) {
+  .btn_excluir_comentario {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+  }
+}
+
 @media (max-width: 900px) {
   .depoimentos_grid {
+    grid-template-columns: 1fr;
+  }
+
+  .avaliar_estrelas_dupla {
     grid-template-columns: 1fr;
   }
 }

@@ -7,7 +7,7 @@ import { useAuth } from '../../context/AuthContext';
 function Header() {
   const navigate = useNavigate();
   const [menuAberto, setMenuAberto] = useState(false);
-  const { isAdmin, sair } = useAuth();
+  const { usuarioLogado, isAdmin, sair } = useAuth();
 
   const fecharMenu = () => setMenuAberto(false);
 
@@ -36,6 +36,11 @@ function Header() {
                 Avaliações
               </NavLink>
             </li>
+            <li>
+              <NavLink to="/acompanharPedido" onClick={fecharMenu}>
+                Acompanhar Trajetória
+              </NavLink>
+            </li>
 
             {isAdmin && (
               <li>
@@ -53,6 +58,14 @@ function Header() {
                   onClick={handleSair}
                 >
                   Sair do Admin
+                </button>
+              ) : usuarioLogado ? (
+                <button
+                  type="button"
+                  className="header_explore_btn"
+                  onClick={handleSair}
+                >
+                  Sair da conta
                 </button>
               ) : (
                 <button
@@ -91,6 +104,14 @@ function Header() {
             onClick={handleSair}
           >
             Sair do Admin
+          </button>
+        ) : usuarioLogado ? (
+          <button
+            type="button"
+            className="header_explore_btn desktop_only_btn"
+            onClick={handleSair}
+          >
+            Sair da conta
           </button>
         ) : (
           <button

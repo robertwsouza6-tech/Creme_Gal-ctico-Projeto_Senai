@@ -1,12 +1,57 @@
+import { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { useProdutos } from '../../context/ProdutosContext';
+import {
+  useCarrinho,
+  parsePreco,
+  formatarMoeda,
+} from '../../context/CarrinhoContext';
 import './Menu.css';
 
-function Menu() {
-  const { isAdmin } = useAuth();
-  const { categorias, removerProduto } = useProdutos();
+interface ProdutoSelecionado {
+  id: number;
+  nome: string;
+  descricao: string;
+  preco: string;
+  imagem: string;
+}
 
-  function handleRemover(
+const TOPPINGS_DISPONIVEIS = [
+  'Calda de Galáxia (Chocolate Belga)',
+  'Poeira Estelar (Leite Ninho)',
+  'Fragmentos de Meteoro (Brownie)',
+  'Anéis de Caramelo Salgado',
+  'Granola Cósmica Crocante',
+  'Chantilly Lunar',
+  'Morango Fresco',
+  'Paçoca Triturada',
+];
+
+function Menu() {
+  const navigate = useNavigate();
+  const { isAdmin, usuarioLogado } = useAuth();
+  const { categorias, removerProduto } = useProdutos();
+  const {
+    itens,
+    totalItens,
+    valorTotal,
+    adicionarItem,
+    alterarQuantidade,
+    removerItem,
+    limparCarrinho,
+  } = useCarrinho();
+
+  const [produtoModal, setProdutoModal] = useState<ProdutoSelecionado | null>(null);
+  const [toppingsSelecionados, setToppingsSelecionados] = useState<string[]>([]);
+  const [sacolaAberta, setSacolaAberta] = useState(false);
+
+  const totalProdutos = categorias.reduce(
+    (acc, categoria) => acc + categoria.itens.length,
+    0
+  );
+
+  function handleRemoverProdutoAdmin(
     categoriaId: string,
     produtoId: number,
     nomeProduto: string
@@ -18,6 +63,52 @@ function Menu() {
       removerProduto(categoriaId, produtoId);
     }
   }
+
+  function handleClicarAdicionar(produto: ProdutoSelecionado) {
+    if (!usuarioLogado) {
+      alert('Faça login ou crie sua conta para montar seu pedido galáctico!');
+      navigate('/cadastro');
+      return;
+    }
+
+    setToppingsSelecionados([]);
+    setProdutoModal(produto);
+  }
+
+  function toggleTopping(topping: string) {
+    setToppingsSelecionados((anteriores) => {
+      if (anteriores.includes(topping)) {
+        return anteriores.filter((t) => t !== topping);
+      }
+      if (anteriores.length >= 3) {
+        alert('Você pode escolher no máximo 3 toppings por item.');
+        return anteriores;
+      }
+      return [...anteriores, topping];
+    });
+  }
+
+  function handleConfirmarAdicao() {
+    if (!produtoModal) return;
+
+    adicionarItem({
+      produtoId: produtoModal.id,
+      nome: produtoModal.nome,
+      precoUnitario: parsePreco(produtoModal.preco),
+      precoFormatado: produtoModal.preco,
+      imagem: produtoModal.imagem,
+      toppings: toppingsSelecionados,
+    });
+
+    setProdutoModal(null);
+    setToppingsSelecionados([]);
+  }
+
+  function handleFinalizarPedido() {
+  if (itens.length === 0) return;
+  setSacolaAberta(false);
+  navigate('/checkout');
+}
 
   return (
     <main className="menu_section">
@@ -31,6 +122,18 @@ function Menu() {
             Receitas autorais criadas para surpreender até os paladares mais
             aventureiros. <br /> Cada colherada é uma nova descoberta.
           </p>
+
+          {isAdmin && (
+            <div className="admin_menu_bar">
+              <span>
+                Modo Admin ({usuarioLogado || 'Administrador'}) •{' '}
+                <strong>{totalProdutos}</strong> produtos ativos
+              </span>
+              <Link to="/cadastroProdutos" className="btn_admin_novo">
+                + Cadastrar novo sabor
+              </Link>
+            </div>
+          )}
         </div>
 
         <div className="card_container">
@@ -49,11 +152,15 @@ function Menu() {
                         type="button"
                         className="btn_remover_produto"
                         onClick={() =>
-                          handleRemover(categoria.id, produto.id, produto.nome)
+                          handleRemoverProdutoAdmin(
+                            categoria.id,
+                            produto.id,
+                            produto.nome
+                          )
                         }
                         title={`Remover ${produto.nome}`}
                       >
-                        Remover
+                        Excluir
                       </button>
                     )}
 
@@ -67,7 +174,13 @@ function Menu() {
                       <p>{produto.descricao}</p>
                       <div className="card_price">
                         <strong>{produto.preco}</strong>
-                        <button type="button">+</button>
+                        <button
+                          type="button"
+                          onClick={() => handleClicarAdicionar(produto)}
+                          title="Adicionar ao pedido"
+                        >
+                          +
+                        </button>
                       </div>
                     </div>
                   </div>
@@ -77,6 +190,179 @@ function Menu() {
           ))}
         </div>
       </div>
+
+      {/* --- Modal de Escolha de Toppings --- */}
+      {produtoModal && (
+        <div
+          className="modal_overlay"
+          onClick={() => setProdutoModal(null)}
+        >
+          <div
+            className="modal_toppings"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="modal_toppings_header">
+              <img
+                src={produtoModal.imagem}
+                alt={produtoModal.nome}
+                className="modal_produto_img"
+              />
+              <div>
+                <span className="cs_span">- PERSONALIZE SUA ÓRBITA</span>
+                <h3>{produtoModal.nome}</h3>
+                <p>{produtoModal.descricao}</p>
+                <strong className="modal_preco">{produtoModal.preco}</strong>
+              </div>
+            </div>
+
+            <div className="modal_toppings_lista">
+              <div className="toppings_titulo_row">
+                <h4>Escolha até 3 toppings (grátis)</h4>
+                <span>{toppingsSelecionados.length}/3</span>
+              </div>
+
+              <div className="toppings_opcoes">
+                {TOPPINGS_DISPONIVEIS.map((topping) => {
+                  const selecionado = toppingsSelecionados.includes(topping);
+                  return (
+                    <button
+                      key={topping}
+                      type="button"
+                      className={`topping_chip ${selecionado ? 'selecionado' : ''}`}
+                      onClick={() => toggleTopping(topping)}
+                    >
+                      <span>{selecionado ? '✓' : '+'}</span>
+                      {topping}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="modal_toppings_acoes">
+              <button
+                type="button"
+                className="btn_modal_cancelar"
+                onClick={() => setProdutoModal(null)}
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                className="btn_modal_confirmar"
+                onClick={handleConfirmarAdicao}
+              >
+                Adicionar à Sacola • {produtoModal.preco}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* --- Barra Flutuante da Sacola --- */}
+      {totalItens > 0 && (
+        <div className="sacola_flutuante_bar">
+          <div className="sacola_resumo">
+            <span className="sacola_badge">{totalItens}</span>
+            <div>
+              <small>Sua Nave ({usuarioLogado})</small>
+              <strong>{formatarMoeda(valorTotal)}</strong>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            className="btn_abrir_sacola"
+            onClick={() => setSacolaAberta(true)}
+          >
+            Ver Pedido
+          </button>
+        </div>
+      )}
+
+      {/* --- Gaveta Lateral / Modal da Sacola --- */}
+      {sacolaAberta && (
+        <div
+          className="modal_overlay"
+          onClick={() => setSacolaAberta(false)}
+        >
+          <div
+            className="sacola_drawer"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="sacola_drawer_header">
+              <div>
+                <span className="cs_span">- RESUMO DO PEDIDO</span>
+                <h3>Sua Nave</h3>
+              </div>
+              <button
+                type="button"
+                className="btn_fechar_sacola"
+                onClick={() => setSacolaAberta(false)}
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="sacola_itens_lista">
+              {itens.map((item) => (
+                <div className="sacola_item" key={item.chave}>
+                  <img src={item.imagem} alt={item.nome} />
+                  <div className="sacola_item_info">
+                    <h4>{item.nome}</h4>
+                    {item.toppings.length > 0 && (
+                      <p className="sacola_toppings_txt">
+                        + {item.toppings.join(', ')}
+                      </p>
+                    )}
+                    <strong>
+                      {formatarMoeda(item.precoUnitario * item.quantidade)}
+                    </strong>
+                  </div>
+
+                  <div className="sacola_qtd_controles">
+                    <button
+                      type="button"
+                      onClick={() => alterarQuantidade(item.chave, -1)}
+                    >
+                      -
+                    </button>
+                    <span>{item.quantidade}</span>
+                    <button
+                      type="button"
+                      onClick={() => alterarQuantidade(item.chave, 1)}
+                    >
+                      +
+                    </button>
+                    <button
+                      type="button"
+                      className="btn_lixeira_item"
+                      onClick={() => removerItem(item.chave)}
+                      title="Remover item"
+                    >
+                      🗑
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="sacola_drawer_footer">
+              <div className="sacola_total_linha">
+                <span>Total da viagem</span>
+                <strong>{formatarMoeda(valorTotal)}</strong>
+              </div>
+              <button
+                type="button"
+                className="btn_finalizar_pedido"
+                onClick={handleFinalizarPedido}
+              >
+                Finalizar Pedido
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </main>
   );
 }

@@ -1,13 +1,17 @@
 import { Routes, Route, Navigate } from 'react-router-dom';
 import type { ReactNode } from 'react';
 import { AuthProvider, useAuth } from './context/AuthContext';
+import { NotificacaoProvider } from './context/NotificacaoContext';
 import { ProdutosProvider } from './context/ProdutosContext';
+import { CarrinhoProvider } from './context/CarrinhoContext';
 import Header from './components/header/Header';
 import Footer from './components/footer/Footer';
 import PaginaInicial from './pages/paginaInicial/PaginaInicial';
 import Menu from './pages/menu/Menu';
 import CadastroProdutos from './pages/cadastroProdutos/CadastroProdutos';
 import Cadastro from './pages/cadastro/Cadastro';
+import Checkout from './pages/checkout/Checkout';
+import AcompanharPedido from './pages/acompanharPedido/AcompanharPedido';
 import UltimaPagina from './pages/ultimaPagina/UltimaPagina';
 
 function RotaAdmin({ children }: { children: ReactNode }) {
@@ -18,24 +22,30 @@ function RotaAdmin({ children }: { children: ReactNode }) {
 function App() {
   return (
     <AuthProvider>
-      <ProdutosProvider>
-        <Header />
-        <Routes>
-          <Route path="/" element={<PaginaInicial />} />
-          <Route path="/menu" element={<Menu />} />
-          <Route
-            path="/cadastroProdutos"
-            element={
-              <RotaAdmin>
-                <CadastroProdutos />
-              </RotaAdmin>
-            }
-          />
-          <Route path="/cadastro" element={<Cadastro />} />
-          <Route path="/ultimaPagina" element={<UltimaPagina />} />
-        </Routes>
-        <Footer />
-      </ProdutosProvider>
+      <NotificacaoProvider>
+        <ProdutosProvider>
+          <CarrinhoProvider>
+            <Header />
+            <Routes>
+              <Route path="/" element={<PaginaInicial />} />
+              <Route path="/menu" element={<Menu />} />
+              <Route
+                path="/cadastroProdutos"
+                element={
+                  <RotaAdmin>
+                    <CadastroProdutos />
+                  </RotaAdmin>
+                }
+              />
+              <Route path="/cadastro" element={<Cadastro />} />
+              <Route path="/checkout" element={<Checkout />} />
+              <Route path="/acompanharPedido" element={<AcompanharPedido />} />
+              <Route path="/ultimaPagina" element={<UltimaPagina />} />
+            </Routes>
+            <Footer />
+          </CarrinhoProvider>
+        </ProdutosProvider>
+      </NotificacaoProvider>
     </AuthProvider>
   );
 }

@@ -5,9 +5,38 @@ import './UltimaPagina.css';
 import Estrela from '../../assets/Code_Generated_Image - Editado.png';
 import Seta from '../../assets/circle-arrow-right-solid-full.svg';
 
+const STORAGE_PILOTO_KEY = 'avaliacoes_piloto_creme_galactico';
+
+interface DadosAvaliacaoPiloto {
+  somaNotas: number;
+  quantidade: number;
+}
+
+export function obterMediaPiloto(): { media: string; quantidade: number } {
+  const salvo = localStorage.getItem(STORAGE_PILOTO_KEY);
+  let quantidade = 5;
+
+  if (salvo) {
+    try {
+      const dados: DadosAvaliacaoPiloto = JSON.parse(salvo);
+      if (dados.quantidade > 0) {
+        quantidade = dados.quantidade;
+      }
+    } catch {
+      // mantém a quantidade padrão caso haja erro no JSON
+    }
+  }
+
+  return {
+    media: '5,0',
+    quantidade,
+  };
+}
+
 interface Depoimento {
   id: number;
   nota: number;
+  notaEntregador?: number;
   texto: string;
   autor: string;
   detalhe: string;
@@ -17,6 +46,7 @@ const DEPOIMENTOS_INICIAIS: Depoimento[] = [
   {
     id: 1,
     nota: 5,
+    notaEntregador: 5,
     texto:
       '"O Órbita de Pistache mudou tudo o que eu conhecia sobre sorvete artesanal. Textura impecável e sabor marcante!"',
     autor: 'Mariana Costa',
@@ -25,14 +55,16 @@ const DEPOIMENTOS_INICIAIS: Depoimento[] = [
   {
     id: 2,
     nota: 5,
+    notaEntregador: 5,
     texto:
-      '"A loja parece uma pequena nave espacial e o atendimento é fora de série. O Sundae Buraco Negro virou vício."',
+      '"O site parece uma pequena nave espacial e a forma de como dá para fazer os pedidos é fora de série. O Sundae Buraco Negro virou vício."',
     autor: 'Lucas Andrade',
     detalhe: 'Pediu: Sundae Buraco Negro',
   },
   {
     id: 3,
     nota: 5,
+    notaEntregador: 5,
     texto:
       '"Ingredientes de verdade e combinações que você não encontra em nenhum outro lugar de São Paulo."',
     autor: 'Beatriz Oliveira',
@@ -68,6 +100,8 @@ function UltimaPagina() {
   const [texto, setTexto] = useState('');
   const [nota, setNota] = useState(5);
   const [notaHover, setNotaHover] = useState(0);
+  const [notaEntregador, setNotaEntregador] = useState(5);
+  const [notaEntregadorHover, setNotaEntregadorHover] = useState(0);
   const [enviado, setEnviado] = useState(false);
 
   // Atualiza o nome automaticamente quando o usuário faz login/cadastro
@@ -98,9 +132,32 @@ function UltimaPagina() {
     evento.preventDefault();
     if (!usuarioLogado || !autor.trim() || !texto.trim()) return;
 
+    // Atualiza a contagem de avaliações do entregador no localStorage mantendo a média 5,0
+    const salvoPiloto = localStorage.getItem(STORAGE_PILOTO_KEY);
+    let dadosPiloto: DadosAvaliacaoPiloto = { somaNotas: 25.0, quantidade: 5 };
+
+    if (salvoPiloto) {
+      try {
+        dadosPiloto = JSON.parse(salvoPiloto);
+      } catch {
+        dadosPiloto = { somaNotas: 25.0, quantidade: 5 };
+      }
+    }
+
+    const novaQuantidade = dadosPiloto.quantidade + 1;
+
+    localStorage.setItem(
+      STORAGE_PILOTO_KEY,
+      JSON.stringify({
+        somaNotas: novaQuantidade * 5,
+        quantidade: novaQuantidade,
+      })
+    );
+
     const novoDepoimento: Depoimento = {
       id: Date.now(),
       nota,
+      notaEntregador,
       texto: `"${texto.trim()}"`,
       autor: autor.trim(),
       detalhe: `Pediu: ${sabor}`,
@@ -109,6 +166,7 @@ function UltimaPagina() {
     setDepoimentos([novoDepoimento, ...depoimentos]);
     setTexto('');
     setNota(5);
+    setNotaEntregador(5);
     setEnviado(true);
 
     setTimeout(() => setEnviado(false), 4000);
@@ -128,6 +186,8 @@ function UltimaPagina() {
   function renderizarEstrelas(quantidade: number) {
     return '★'.repeat(quantidade) + '☆'.repeat(5 - quantidade);
   }
+
+  const { media: mediaPilotoAtual } = obterMediaPiloto();
 
   return (
     <main>
@@ -177,6 +237,11 @@ function UltimaPagina() {
               <div className="autor">
                 <strong>{item.autor}</strong>
                 <span>{item.detalhe}</span>
+                {item.notaEntregador && (
+                  <small className="autor_piloto_nota">
+                    Piloto Lucas M.: ★ {item.notaEntregador},0
+                  </small>
+                )}
               </div>
             </div>
           ))}
@@ -194,24 +259,58 @@ function UltimaPagina() {
               </div>
 
               <form className="avaliar_form" onSubmit={handleEnviarAvaliacao}>
-                <div className="avaliar_estrelas_box">
-                  <label>Sua nota:</label>
-                  <div className="estrelas_interativas">
-                    {[1, 2, 3, 4, 5].map((estrelaValor) => (
-                      <button
-                        key={estrelaValor}
-                        type="button"
-                        className={`estrela_btn ${
-                          estrelaValor <= (notaHover || nota) ? 'ativa' : ''
-                        }`}
-                        onClick={() => setNota(estrelaValor)}
-                        onMouseEnter={() => setNotaHover(estrelaValor)}
-                        onMouseLeave={() => setNotaHover(0)}
-                        aria-label={`Avaliar com ${estrelaValor} estrelas`}
-                      >
-                        ★
-                      </button>
-                    ))}
+                <div className="avaliar_estrelas_dupla">
+                  <div className="avaliar_estrelas_box">
+                    <label>Nota do sorvete:</label>
+                    <div className="estrelas_interativas">
+                      {[1, 2, 3, 4, 5].map((estrelaValor) => (
+                        <button
+                          key={estrelaValor}
+                          type="button"
+                          className={`estrela_btn ${
+                            estrelaValor <= (notaHover || nota) ? 'ativa' : ''
+                          }`}
+                          onClick={() => setNota(estrelaValor)}
+                          onMouseEnter={() => setNotaHover(estrelaValor)}
+                          onMouseLeave={() => setNotaHover(0)}
+                          aria-label={`Avaliar pedido com ${estrelaValor} estrelas`}
+                        >
+                          ★
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="avaliar_entregador_box">
+                    <div className="entregador_mini_info">
+                      <span className="entregador_mini_avatar">LM</span>
+                      <div>
+                        <label>Nota do entregador (Lucas Martins):</label>
+                        <small>Média atual no radar: ★ {mediaPilotoAtual}</small>
+                      </div>
+                    </div>
+                    <div className="estrelas_interativas">
+                      {[1, 2, 3, 4, 5].map((estrelaValor) => (
+                        <button
+                          key={estrelaValor}
+                          type="button"
+                          className={`estrela_btn ${
+                            estrelaValor <=
+                            (notaEntregadorHover || notaEntregador)
+                              ? 'ativa'
+                              : ''
+                          }`}
+                          onClick={() => setNotaEntregador(estrelaValor)}
+                          onMouseEnter={() =>
+                            setNotaEntregadorHover(estrelaValor)
+                          }
+                          onMouseLeave={() => setNotaEntregadorHover(0)}
+                          aria-label={`Avaliar entregador com ${estrelaValor} estrelas`}
+                        >
+                          ★
+                        </button>
+                      ))}
+                    </div>
                   </div>
                 </div>
 
@@ -248,7 +347,7 @@ function UltimaPagina() {
                   <textarea
                     id="comentario_avaliador"
                     rows={3}
-                    placeholder="Conte o que achou do sabor, textura ou atendimento..."
+                    placeholder="Conte o que achou do sabor, textura ou entrega..."
                     value={texto}
                     onChange={(e) => setTexto(e.target.value)}
                     required
@@ -261,7 +360,11 @@ function UltimaPagina() {
                   </button>
                   {enviado && (
                     <span className="msg_sucesso">
-                      ✨ Avaliação enviada para o diário de bordo!
+                      ✨ Avaliação enviada! Média do entregador atualizada para ★{' '}
+                      {mediaPilotoAtual}{' '}
+                      <Link to="/acompanharPedido" className="link_ver_radar">
+                        (Ver no radar)
+                      </Link>
                     </span>
                   )}
                 </div>
@@ -275,7 +378,15 @@ function UltimaPagina() {
                 Faça login ou crie sua conta gratuitamente para registrar sua
                 experiência com nossos sabores.
               </p>
-              <Link to="/cadastro" className="btn_publicar" style={{ display: 'inline-block', textDecoration: 'none', marginTop: '12px' }}>
+              <Link
+                to="/cadastro"
+                className="btn_publicar"
+                style={{
+                  display: 'inline-block',
+                  textDecoration: 'none',
+                  marginTop: '12px',
+                }}
+              >
                 Entrar ou Criar Conta
               </Link>
             </div>
