@@ -1,6 +1,8 @@
 import { useState, useEffect, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import { useNotificacao } from '../../context/NotificacaoContext';
+import pedidoService from '../../services/pedidoService';
 import './UltimaPagina.css';
 import Estrela from '../../assets/Code_Generated_Image - Editado.png';
 import Seta from '../../assets/circle-arrow-right-solid-full.svg';
@@ -23,7 +25,6 @@ export function obterMediaPiloto(): { media: string; quantidade: number } {
         quantidade = dados.quantidade;
       }
     } catch {
-      // mantém a quantidade padrão caso haja erro no JSON
     }
   }
 
@@ -89,6 +90,7 @@ const SABORES_OPCOES = [
 
 function UltimaPagina() {
   const { usuarioLogado, isAdmin } = useAuth();
+  const { notificar, confirmar } = useNotificacao();
 
   const [depoimentos, setDepoimentos] = useState<Depoimento[]>(() => {
     const salvos = localStorage.getItem('depoimentos_creme_galactico');
@@ -103,8 +105,43 @@ function UltimaPagina() {
   const [notaEntregador, setNotaEntregador] = useState(5);
   const [notaEntregadorHover, setNotaEntregadorHover] = useState(0);
   const [enviado, setEnviado] = useState(false);
+  const [enviando, setEnviando] = useState(false);
 
-  // Atualiza o nome automaticamente quando o usuário faz login/cadastro
+  useEffect(() => {
+    let ativo = true;
+
+    async function carregarAvaliacoesAPI() {
+      try {
+        const avaliacoesAPI = await pedidoService.listarAvaliacoes();
+        if (!ativo || !Array.isArray(avaliacoesAPI) || avaliacoesAPI.length === 0) {
+          return;
+        }
+
+        const formatadas: Depoimento[] = avaliacoesAPI
+          .map((item: Depoimento) => ({
+            id: item.id,
+            nota: Number(item.nota) || 5,
+            notaEntregador: item.notaEntregador
+              ? Number(item.notaEntregador)
+              : undefined,
+            texto: item.texto.startsWith('"') ? item.texto : `"${item.texto}"`,
+            autor: item.autor,
+            detalhe: item.detalhe,
+          }))
+          .reverse();
+
+        setDepoimentos([...formatadas, ...DEPOIMENTOS_INICIAIS]);
+      } catch {
+      }
+    }
+
+    carregarAvaliacoesAPI();
+
+    return () => {
+      ativo = false;
+    };
+  }, []);
+
   useEffect(() => {
     if (usuarioLogado) {
       setAutor(usuarioLogado);
@@ -128,34 +165,13 @@ function UltimaPagina() {
           .replace('.', ',')
       : '0,0';
 
-  function handleEnviarAvaliacao(evento: FormEvent<HTMLFormElement>) {
+  async function handleEnviarAvaliacao(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault();
-    if (!usuarioLogado || !autor.trim() || !texto.trim()) return;
+    if (!usuarioLogado || !autor.trim() || !texto.trim() || enviando) return;
 
-    // Atualiza a contagem de avaliações do entregador no localStorage mantendo a média 5,0
-    const salvoPiloto = localStorage.getItem(STORAGE_PILOTO_KEY);
-    let dadosPiloto: DadosAvaliacaoPiloto = { somaNotas: 25.0, quantidade: 5 };
+    setEnviando(true);
 
-    if (salvoPiloto) {
-      try {
-        dadosPiloto = JSON.parse(salvoPiloto);
-      } catch {
-        dadosPiloto = { somaNotas: 25.0, quantidade: 5 };
-      }
-    }
-
-    const novaQuantidade = dadosPiloto.quantidade + 1;
-
-    localStorage.setItem(
-      STORAGE_PILOTO_KEY,
-      JSON.stringify({
-        somaNotas: novaQuantidade * 5,
-        quantidade: novaQuantidade,
-      })
-    );
-
-    const novoDepoimento: Depoimento = {
-      id: Date.now(),
+    const payload = {
       nota,
       notaEntregador,
       texto: `"${texto.trim()}"`,
@@ -163,23 +179,68 @@ function UltimaPagina() {
       detalhe: `Pediu: ${sabor}`,
     };
 
-    setDepoimentos([novoDepoimento, ...depoimentos]);
-    setTexto('');
-    setNota(5);
-    setNotaEntregador(5);
-    setEnviado(true);
+    try {
+      const criadaNaAPI = await pedidoService.enviarAvaliacao(payload);
 
-    setTimeout(() => setEnviado(false), 4000);
+      const salvoPiloto = localStorage.getItem(STORAGE_PILOTO_KEY);
+      let dadosPiloto: DadosAvaliacaoPiloto = { somaNotas: 25.0, quantidade: 5 };
+
+      if (salvoPiloto) {
+        try {
+          dadosPiloto = JSON.parse(salvoPiloto);
+        } catch {
+          dadosPiloto = { somaNotas: 25.0, quantidade: 5 };
+        }
+      }
+
+      const novaQuantidade = dadosPiloto.quantidade + 1;
+
+      localStorage.setItem(
+        STORAGE_PILOTO_KEY,
+        JSON.stringify({
+          somaNotas: novaQuantidade * 5,
+          quantidade: novaQuantidade,
+        })
+      );
+
+      const novoDepoimento: Depoimento = {
+        id: criadaNaAPI?.id || Date.now(),
+        ...payload,
+      };
+
+      setDepoimentos([novoDepoimento, ...depoimentos]);
+      setTexto('');
+      setNota(5);
+      setNotaEntregador(5);
+      setEnviado(true);
+      notificar('Relato publicado no Diário de Bordo!', 'sucesso');
+
+      setTimeout(() => setEnviado(false), 4000);
+    } catch {
+      notificar(
+        'Não foi possível publicar sua avaliação. Verifique se o servidor da API está rodando.',
+        'erro'
+      );
+    } finally {
+      setEnviando(false);
+    }
   }
 
-  function handleExcluirComentario(id: number, nomeAutor: string) {
-    const confirmar = window.confirm(
-      `Deseja realmente excluir o comentário de ${nomeAutor}?`
+  async function handleExcluirComentario(id: number, nomeAutor: string) {
+    const aceitou = await confirmar(
+      `Deseja realmente excluir o comentário de ${nomeAutor}?`,
+      {
+        titulo: 'EXCLUIR RELATO',
+        textoConfirmar: 'Sim, excluir',
+        textoCancelar: 'Cancelar',
+      }
     );
-    if (confirmar) {
+
+    if (aceitou) {
       setDepoimentos((anteriores) =>
         anteriores.filter((item) => item.id !== id)
       );
+      notificar(`Comentário de ${nomeAutor} removido.`, 'sucesso');
     }
   }
 
@@ -247,7 +308,6 @@ function UltimaPagina() {
           ))}
         </div>
 
-        {/* --- Só exibe o formulário se houver usuário cadastrado/logado --- */}
         <div className="avaliar_container">
           {usuarioLogado ? (
             <>
@@ -355,8 +415,12 @@ function UltimaPagina() {
                 </div>
 
                 <div className="avaliar_rodape">
-                  <button type="submit" className="btn_publicar">
-                    Publicar avaliação
+                  <button
+                    type="submit"
+                    className="btn_publicar"
+                    disabled={enviando}
+                  >
+                    {enviando ? 'Publicando...' : 'Publicar avaliação'}
                   </button>
                   {enviado && (
                     <span className="msg_sucesso">

@@ -365,7 +365,6 @@
   color: var(--accent-color);
 }
 
-/* --- Estado Vazio e Tela de Pedido Confirmado --- */
 .checkout_vazio,
 .checkout_sucesso_card {
   max-width: 600px;

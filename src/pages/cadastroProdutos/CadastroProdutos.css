@@ -287,7 +287,6 @@ body {
   opacity: 0.6;
 }
 
-/* --- Pré-visualização da Imagem Selecionada --- */
 .upload_preview_wrapper {
   display: flex;
   align-items: center;

@@ -309,7 +309,6 @@ export function ProdutosProvider({ children }: { children: ReactNode }) {
       try {
         localStorage.setItem('cg_categorias_menu', JSON.stringify(atualizadas));
       } catch {
-        // Caso a imagem seja grande demais para o localStorage, mantém na sessão
       }
 
       return atualizadas;
@@ -334,7 +333,6 @@ export function ProdutosProvider({ children }: { children: ReactNode }) {
       try {
         localStorage.setItem('cg_categorias_menu', JSON.stringify(atualizadas));
       } catch {
-        // Ignora erro de cota do storage
       }
 
       return atualizadas;

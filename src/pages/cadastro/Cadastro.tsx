@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import { useNotificacao } from '../../context/NotificacaoContext';
 import './Cadastro.css';
 
 interface DadosCliente {
@@ -20,8 +21,10 @@ interface DadosCliente {
 
 function Cadastro() {
   const navigate = useNavigate();
-  const { entrarComoUsuario } = useAuth();
+  const { entrarComoUsuario, cadastrarNovoUsuario } = useAuth();
+  const { notificar } = useNotificacao();
   const [modo, setModo] = useState<'login' | 'cadastro'>('login');
+  const [carregando, setCarregando] = useState(false);
 
   const [formData, setFormData] = useState<DadosCliente>({
     nome: '',
@@ -64,46 +67,90 @@ function Cadastro() {
     });
   }
 
-  function handleSubmit(e: React.SyntheticEvent<HTMLFormElement>) {
+  async function handleSubmit(e: React.SyntheticEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (carregando) return;
 
     if (modo === 'login') {
-      const ehAdmin = entrarComoUsuario('', formData.email, formData.senha);
+      setCarregando(true);
+      try {
+        const ehAdmin = await entrarComoUsuario(
+          '',
+          formData.email,
+          formData.senha
+        );
 
-      if (ehAdmin) {
-        alert('Bem-vindo(a), Administrador! O acesso aos produtos foi liberado.');
-        navigate('/cadastroProdutos');
-      } else {
-        alert(`Bem-vindo(a) de volta, ${formData.email}!`);
-        navigate('/');
+        if (ehAdmin) {
+          notificar(
+            'Bem-vindo(a), Administrador! O acesso aos produtos foi liberado.',
+            'sucesso'
+          );
+          navigate('/cadastroProdutos');
+        } else {
+          notificar(`Bem-vindo(a) de volta, ${formData.email}!`, 'sucesso');
+          navigate('/');
+        }
+      } catch (erro) {
+        const mensagem =
+          erro instanceof Error
+            ? erro.message
+            : 'E-mail ou senha inválidos. Tente novamente.';
+        notificar(mensagem, 'erro');
+      } finally {
+        setCarregando(false);
       }
       return;
     }
 
     if (formData.senha !== formData.confirmarSenha) {
-      alert('As senhas não coincidem. Verifique e tente novamente.');
+      notificar('As senhas não coincidem. Verifique e tente novamente.', 'aviso');
       return;
     }
 
     if (!formData.aceiteTermos) {
-      alert('Você precisa aceitar os Termos de Privacidade para concluir o cadastro.');
+      notificar(
+        'Você precisa aceitar os Termos de Privacidade para concluir o cadastro.',
+        'aviso'
+      );
       return;
     }
 
-    const ehAdmin = entrarComoUsuario(
-      formData.nome,
-      formData.email,
-      formData.senha
-    );
+    setCarregando(true);
+    try {
+      const ehAdmin = await cadastrarNovoUsuario({
+        nome: formData.nome,
+        email: formData.email,
+        senha: formData.senha,
+        telefone: formData.telefone,
+        dataNascimento: formData.dataNascimento,
+        cep: formData.cep,
+        endereco: formData.endereco,
+        numero: formData.numero,
+        bairro: formData.bairro,
+        complemento: formData.complemento,
+      });
 
-    if (ehAdmin) {
-      alert(
-        `Conta de Administrador ativada, ${formData.nome}! O link "Cadastrar produtos" já aparece no menu.`
-      );
-      navigate('/cadastroProdutos');
-    } else {
-      alert(`Conta criada com sucesso! Bem-vindo(a) à galáxia, ${formData.nome}!`);
-      navigate('/');
+      if (ehAdmin) {
+        notificar(
+          `Conta de Administrador ativada, ${formData.nome}! O link "Cadastrar produtos" já aparece no menu.`,
+          'sucesso'
+        );
+        navigate('/cadastroProdutos');
+      } else {
+        notificar(
+          `Conta criada com sucesso! Bem-vindo(a) à galáxia, ${formData.nome}!`,
+          'sucesso'
+        );
+        navigate('/');
+      }
+    } catch (erro) {
+      const mensagem =
+        erro instanceof Error
+          ? erro.message
+          : 'Não foi possível concluir o cadastro. Verifique os dados.';
+      notificar(mensagem, 'erro');
+    } finally {
+      setCarregando(false);
     }
   }
 
@@ -334,7 +381,6 @@ function Cadastro() {
                 )}
               </div>
 
-              {/* Caixinha obrigatória de Termos de Privacidade */}
               {modo === 'cadastro' && (
                 <label className="terms_checkbox_label" htmlFor="aceite_termos">
                   <input
@@ -355,7 +401,11 @@ function Cadastro() {
                 </label>
               )}
 
-              <button type="submit" className="submit_btn">
+              <button
+                type="submit"
+                className="submit_btn"
+                disabled={carregando}
+              >
                 {modo === 'login' ? (
                   <>
                     <svg
@@ -373,7 +423,7 @@ function Cadastro() {
                       <polyline points="10 17 15 12 10 7" />
                       <line x1="15" y1="12" x2="3" y2="12" />
                     </svg>
-                    Entrar na Conta
+                    {carregando ? 'Entrando...' : 'Entrar na Conta'}
                   </>
                 ) : (
                   <>
@@ -393,7 +443,7 @@ function Cadastro() {
                       <line x1="20" y1="8" x2="20" y2="14" />
                       <line x1="23" y1="11" x2="17" y2="11" />
                     </svg>
-                    Concluir Cadastro
+                    {carregando ? 'Criando Conta...' : 'Concluir Cadastro'}
                   </>
                 )}
               </button>

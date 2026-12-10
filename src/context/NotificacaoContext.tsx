@@ -7,96 +7,107 @@ import {
 } from 'react';
 import './Notificacao.css';
 
-type TipoNotificacao = 'sucesso' | 'aviso' | 'erro';
+export type TipoNotificacao = 'sucesso' | 'erro' | 'aviso';
 
-interface ToastItem {
+interface ItemNotificacao {
   id: number;
   mensagem: string;
   tipo: TipoNotificacao;
 }
 
-interface ConfirmacaoModal {
-  titulo: string;
+interface EstadoConfirmacao {
   mensagem: string;
-  onConfirmar: () => void;
+  titulo?: string;
+  textoConfirmar?: string;
+  textoCancelar?: string;
+  resolver: (aceito: boolean) => void;
 }
 
-interface NotificacaoContextType {
+interface OpcoesConfirmacao {
+  titulo?: string;
+  textoConfirmar?: string;
+  textoCancelar?: string;
+}
+
+interface NotificacaoContextData {
   notificar: (mensagem: string, tipo?: TipoNotificacao) => void;
-  confirmarAcao: (
-    mensagem: string,
-    onConfirmar: () => void,
-    titulo?: string
-  ) => void;
+  confirmar: (mensagem: string, opcoes?: OpcoesConfirmacao) => Promise<boolean>;
 }
 
-const NotificacaoContext = createContext<NotificacaoContextType | undefined>(
-  undefined
+const NotificacaoContext = createContext<NotificacaoContextData>(
+  {} as NotificacaoContextData
 );
 
 export function NotificacaoProvider({ children }: { children: ReactNode }) {
-  const [toasts, setToasts] = useState<ToastItem[]>([]);
+  const [notificacoes, setNotificacoes] = useState<ItemNotificacao[]>([]);
   const [modalConfirmacao, setModalConfirmacao] =
-    useState<ConfirmacaoModal | null>(null);
+    useState<EstadoConfirmacao | null>(null);
 
-  const removerToast = useCallback((id: number) => {
-    setToasts((anteriores) => anteriores.filter((t) => t.id !== id));
+  const removerNotificacao = useCallback((id: number) => {
+    setNotificacoes((anteriores) => anteriores.filter((item) => item.id !== id));
   }, []);
 
   const notificar = useCallback(
     (mensagem: string, tipo: TipoNotificacao = 'sucesso') => {
       const id = Date.now() + Math.random();
-      setToasts((anteriores) => [...anteriores, { id, mensagem, tipo }]);
+      setNotificacoes((anteriores) => [
+        ...anteriores,
+        { id, mensagem, tipo },
+      ]);
 
       setTimeout(() => {
-        removerToast(id);
+        removerNotificacao(id);
       }, 4000);
     },
-    [removerToast]
+    [removerNotificacao]
   );
 
-  const confirmarAcao = useCallback(
-    (
-      mensagem: string,
-      onConfirmar: () => void,
-      titulo = 'Confirmar missão'
-    ) => {
-      setModalConfirmacao({ titulo, mensagem, onConfirmar });
+  const confirmar = useCallback(
+    (mensagem: string, opcoes?: OpcoesConfirmacao): Promise<boolean> => {
+      return new Promise((resolve) => {
+        setModalConfirmacao({
+          mensagem,
+          titulo: opcoes?.titulo || 'CONFIRMAR AÇÃO',
+          textoConfirmar: opcoes?.textoConfirmar || 'Confirmar',
+          textoCancelar: opcoes?.textoCancelar || 'Cancelar',
+          resolver: resolve,
+        });
+      });
     },
     []
   );
 
-  function handleConfirmarModal() {
+  function responderConfirmacao(aceito: boolean) {
     if (modalConfirmacao) {
-      modalConfirmacao.onConfirmar();
+      modalConfirmacao.resolver(aceito);
       setModalConfirmacao(null);
     }
   }
 
   return (
-    <NotificacaoContext.Provider value={{ notificar, confirmarAcao }}>
+    <NotificacaoContext.Provider value={{ notificar, confirmar }}>
       {children}
 
-      {/* Pilha de Notificações Flutuantes (substitui o alert) */}
-      <div className="galactico_toast_container" aria-live="polite">
-        {toasts.map((toast) => (
+      {/* Avisos flutuantes (Toasts) */}
+      <div className="notificacoes_wrapper" aria-live="polite">
+        {notificacoes.map((item) => (
           <div
-            key={toast.id}
-            className={`galactico_toast ${toast.tipo}`}
+            key={item.id}
+            className={`notificacao_toast ${item.tipo}`}
             role="status"
           >
-            <span className="toast_icone">
-              {toast.tipo === 'sucesso'
+            <span className="notificacao_icone">
+              {item.tipo === 'sucesso'
                 ? '✦'
-                : toast.tipo === 'erro'
-                  ? '✕'
-                  : '⚡'}
+                : item.tipo === 'erro'
+                  ? '⚠'
+                  : '🛸'}
             </span>
-            <p>{toast.mensagem}</p>
+            <p className="notificacao_texto">{item.mensagem}</p>
             <button
               type="button"
-              className="toast_fechar"
-              onClick={() => removerToast(toast.id)}
+              className="notificacao_fechar"
+              onClick={() => removerNotificacao(item.id)}
               aria-label="Fechar aviso"
             >
               ✕
@@ -105,34 +116,37 @@ export function NotificacaoProvider({ children }: { children: ReactNode }) {
         ))}
       </div>
 
-      {/* Modal de Confirmação (substitui o window.confirm) */}
       {modalConfirmacao && (
         <div
           className="galactico_modal_overlay"
-          onClick={() => setModalConfirmacao(null)}
+          onClick={() => responderConfirmacao(false)}
         >
           <div
             className="galactico_modal_card"
             onClick={(e) => e.stopPropagation()}
+            role="dialog"
+            aria-modal="true"
           >
-            <span className="modal_tag">- CENTRAL DE COMANDO</span>
-            <h3>{modalConfirmacao.titulo}</h3>
-            <p>{modalConfirmacao.mensagem}</p>
-
-            <div className="modal_acoes">
+            <span className="galactico_modal_badge">
+              - {modalConfirmacao.titulo}
+            </span>
+            <p className="galactico_modal_mensagem">
+              {modalConfirmacao.mensagem}
+            </p>
+            <div className="galactico_modal_acoes">
               <button
                 type="button"
                 className="btn_modal_cancelar"
-                onClick={() => setModalConfirmacao(null)}
+                onClick={() => responderConfirmacao(false)}
               >
-                Cancelar
+                {modalConfirmacao.textoCancelar}
               </button>
               <button
                 type="button"
                 className="btn_modal_confirmar"
-                onClick={handleConfirmarModal}
+                onClick={() => responderConfirmacao(true)}
               >
-                Confirmar
+                {modalConfirmacao.textoConfirmar}
               </button>
             </div>
           </div>
@@ -143,11 +157,5 @@ export function NotificacaoProvider({ children }: { children: ReactNode }) {
 }
 
 export function useNotificacao() {
-  const context = useContext(NotificacaoContext);
-  if (!context) {
-    throw new Error(
-      'useNotificacao deve ser usado dentro de um NotificacaoProvider'
-    );
-  }
-  return context;
+  return useContext(NotificacaoContext);
 }

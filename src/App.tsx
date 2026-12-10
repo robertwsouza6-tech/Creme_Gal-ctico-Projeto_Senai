@@ -41,6 +41,32 @@ function App() {
               <Route path="/checkout" element={<Checkout />} />
               <Route path="/acompanharPedido" element={<AcompanharPedido />} />
               <Route path="/ultimaPagina" element={<UltimaPagina />} />
+              <Route
+                path="*"
+                element={
+                  <div
+                    style={{
+                      position: 'fixed',
+                      top: 0,
+                      left: 0,
+                      width: '100vw',
+                      height: '100vh',
+                      overflow: 'hidden',
+                    }}
+                  >
+                    <img
+                      src="https://cdn.dribbble.com/userupload/38641125/file/original-cfbf2ce8a91c09246520f22df5512a79.gif"
+                      alt="Imagem de não encontrado"
+                      style={{
+                        width: '100%',
+                        height: '100%',
+                        objectFit: 'cover',
+                        display: 'block',
+                      }}
+                    />
+                  </div>
+                }
+              />
             </Routes>
             <Footer />
           </CarrinhoProvider>

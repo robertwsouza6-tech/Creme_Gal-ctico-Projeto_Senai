@@ -2,11 +2,13 @@ import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { useProdutos } from '../../context/ProdutosContext';
+import { useNotificacao } from '../../context/NotificacaoContext';
 import './CadastroProdutos.css';
 
 function CadastroProdutos() {
   const { isAdmin, usuarioLogado } = useAuth();
   const { adicionarProduto } = useProdutos();
+  const { notificar } = useNotificacao();
   const navigate = useNavigate();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -16,6 +18,7 @@ function CadastroProdutos() {
   const [descricao, setDescricao] = useState('');
   const [nomeArquivo, setNomeArquivo] = useState<string>('');
   const [imagemBase64, setImagemBase64] = useState<string>('');
+  const [salvando, setSalvando] = useState(false);
 
   useEffect(() => {
     if (!isAdmin) {
@@ -53,19 +56,33 @@ function CadastroProdutos() {
     }
   }
 
-  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (salvando) return;
 
-    adicionarProduto({
-      nome,
-      preco,
-      categoriaId: categoria,
-      descricao,
-      imagemBase64: imagemBase64 || undefined,
-    });
+    setSalvando(true);
+    try {
+      await adicionarProduto({
+        nome,
+        preco,
+        categoriaId: categoria,
+        descricao,
+        imagemBase64: imagemBase64 || undefined,
+      });
 
-    alert(`Produto "${nome}" cadastrado e adicionado ao Menu por ${usuarioLogado || 'Administrador'}!`);
-    navigate('/menu');
+      notificar(
+        `Produto "${nome}" cadastrado e adicionado ao Menu por ${usuarioLogado || 'Administrador'}!`,
+        'sucesso'
+      );
+      navigate('/menu');
+    } catch {
+      notificar(
+        'Não foi possível cadastrar o produto. Verifique se o servidor da API está rodando.',
+        'erro'
+      );
+    } finally {
+      setSalvando(false);
+    }
   }
 
   return (
@@ -232,8 +249,8 @@ function CadastroProdutos() {
                 >
                   Cancelar
                 </button>
-                <button type="submit" className="btn_primary">
-                  Cadastrar Produto
+                <button type="submit" className="btn_primary" disabled={salvando}>
+                  {salvando ? 'Cadastrando...' : 'Cadastrar Produto'}
                   <svg
                     xmlns="http://www.w3.org/2000/svg"
                     width={18}

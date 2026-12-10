@@ -111,7 +111,6 @@ header {
   fill: currentColor;
 }
 
-/* ------------ Tela Achatada (Mobile / Tablet) -------------- */
 @media (max-width: 850px) {
   .desktop_only_btn {
     display: none;

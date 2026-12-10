@@ -2,12 +2,15 @@ import { useState, type FormEvent } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { useCarrinho, formatarMoeda } from '../../context/CarrinhoContext';
+import { useNotificacao } from '../../context/NotificacaoContext';
+import pedidoService from '../../services/pedidoService';
 import './Checkout.css';
 
 type FormaPagamento = 'pix' | 'cartao' | 'entrega';
 
 function Checkout() {
   const { usuarioLogado } = useAuth();
+  const { notificar } = useNotificacao();
   const {
     itens,
     valorTotal,
@@ -23,6 +26,7 @@ function Checkout() {
   const [cvvCartao, setCvvCartao] = useState('');
   const [trocoPara, setTrocoPara] = useState('');
   const [pixCopiado, setPixCopiado] = useState(false);
+  const [enviandoPedido, setEnviandoPedido] = useState(false);
 
   const [pedidoConfirmado, setPedidoConfirmado] = useState<{
     codigo: string;
@@ -45,9 +49,11 @@ function Checkout() {
     setTimeout(() => setPixCopiado(false), 3000);
   }
 
-  function handleConfirmarPedido(e: FormEvent<HTMLFormElement>) {
+  async function handleConfirmarPedido(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (itens.length === 0) return;
+    if (itens.length === 0 || enviandoPedido) return;
+
+    setEnviandoPedido(true);
 
     const rotuloPagamento =
       formaPagamento === 'pix'
@@ -58,34 +64,54 @@ function Checkout() {
             ? `Pagamento na Entrega (troco para ${trocoPara})`
             : 'Pagamento na Entrega';
 
-    const codigoGerado = `#CG-${Math.floor(1000 + Math.random() * 9000)}`;
-
-    localStorage.setItem(
-      'ultimo_pedido_creme_galactico',
-      JSON.stringify({
-        codigo: codigoGerado,
-        cliente: usuarioLogado,
-        total: totalFinal,
-        pagamento: rotuloPagamento,
-        itensResumo: itens.map((item) =>
-          item.toppings.length > 0
-            ? `${item.quantidade}x ${item.nome} (${item.toppings.join(', ')})`
-            : `${item.quantidade}x ${item.nome}`
-        ),
-        criadoEm: new Date().toLocaleTimeString('pt-BR', {
-          hour: '2-digit',
-          minute: '2-digit',
-        }),
-      })
+    const itensResumo = itens.map((item) =>
+      item.toppings.length > 0
+        ? `${item.quantidade}x ${item.nome} (${item.toppings.join(', ')})`
+        : `${item.quantidade}x ${item.nome}`
     );
 
-    setPedidoConfirmado({
-      codigo: codigoGerado,
-      total: totalFinal,
-      pagamento: rotuloPagamento,
-    });
+    try {
+      const pedidoCriado = await pedidoService.criarPedido({
+        cliente: usuarioLogado || 'Visitante',
+        total: totalFinal,
+        pagamento: rotuloPagamento,
+        itensResumo,
+      });
 
-    limparCarrinho();
+      const codigoFormatado = pedidoCriado.codigo.startsWith('#')
+        ? pedidoCriado.codigo
+        : `#${pedidoCriado.codigo}`;
+
+      localStorage.setItem(
+        'ultimo_pedido_creme_galactico',
+        JSON.stringify({
+          codigo: codigoFormatado,
+          cliente: pedidoCriado.cliente,
+          total: pedidoCriado.total,
+          pagamento: pedidoCriado.pagamento,
+          itensResumo: pedidoCriado.itensResumo,
+          criadoEm: new Date(pedidoCriado.criadoEm).toLocaleTimeString('pt-BR', {
+            hour: '2-digit',
+            minute: '2-digit',
+          }),
+        })
+      );
+
+      setPedidoConfirmado({
+        codigo: codigoFormatado,
+        total: pedidoCriado.total,
+        pagamento: pedidoCriado.pagamento,
+      });
+
+      limparCarrinho();
+    } catch {
+      notificar(
+        'Não foi possível enviar o pedido. Verifique se o servidor da API está rodando.',
+        'erro'
+      );
+    } finally {
+      setEnviandoPedido(false);
+    }
   }
 
   if (pedidoConfirmado) {
@@ -326,7 +352,6 @@ function Checkout() {
               </div>
             </div>
 
-            {/* Coluna Direita: Resumo da Sacola */}
             <aside className="checkout_resumo_coluna">
               <div className="checkout_card checkout_resumo_sticky">
                 <div className="checkout_card_titulo">
@@ -398,8 +423,14 @@ function Checkout() {
                   </div>
                 </div>
 
-                <button type="submit" className="btn_checkout_primario">
-                  Confirmar Pedido • {formatarMoeda(totalFinal)}
+                <button
+                  type="submit"
+                  className="btn_checkout_primario"
+                  disabled={enviandoPedido}
+                >
+                  {enviandoPedido
+                    ? 'Enviando Pedido...'
+                    : `Confirmar Pedido • ${formatarMoeda(totalFinal)}`}
                 </button>
               </div>
             </aside>

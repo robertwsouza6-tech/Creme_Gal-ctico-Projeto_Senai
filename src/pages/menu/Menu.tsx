@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { useProdutos } from '../../context/ProdutosContext';
+import { useNotificacao } from '../../context/NotificacaoContext';
 import {
   useCarrinho,
   parsePreco,
@@ -32,6 +33,7 @@ function Menu() {
   const navigate = useNavigate();
   const { isAdmin, usuarioLogado } = useAuth();
   const { categorias, removerProduto } = useProdutos();
+  const { notificar, confirmar } = useNotificacao();
   const {
     itens,
     totalItens,
@@ -39,11 +41,14 @@ function Menu() {
     adicionarItem,
     alterarQuantidade,
     removerItem,
-    limparCarrinho,
   } = useCarrinho();
 
-  const [produtoModal, setProdutoModal] = useState<ProdutoSelecionado | null>(null);
-  const [toppingsSelecionados, setToppingsSelecionados] = useState<string[]>([]);
+  const [produtoModal, setProdutoModal] = useState<ProdutoSelecionado | null>(
+    null
+  );
+  const [toppingsSelecionados, setToppingsSelecionados] = useState<string[]>(
+    []
+  );
   const [sacolaAberta, setSacolaAberta] = useState(false);
 
   const totalProdutos = categorias.reduce(
@@ -51,22 +56,39 @@ function Menu() {
     0
   );
 
-  function handleRemoverProdutoAdmin(
+  async function handleRemoverProdutoAdmin(
     categoriaId: string,
     produtoId: number,
     nomeProduto: string
   ) {
-    const confirmar = window.confirm(
-      `Deseja realmente remover "${nomeProduto}" do cardápio?`
+    const aceitou = await confirmar(
+      `Deseja realmente remover "${nomeProduto}" do cardápio?`,
+      {
+        titulo: 'REMOVER SABOR',
+        textoConfirmar: 'Sim, excluir',
+        textoCancelar: 'Cancelar',
+      }
     );
-    if (confirmar) {
-      removerProduto(categoriaId, produtoId);
+
+    if (aceitou) {
+      try {
+        await removerProduto(categoriaId, produtoId);
+        notificar(`"${nomeProduto}" removido do cardápio!`, 'sucesso');
+      } catch {
+        notificar(
+          'Não foi possível remover o produto. Verifique se a API está rodando.',
+          'erro'
+        );
+      }
     }
   }
 
   function handleClicarAdicionar(produto: ProdutoSelecionado) {
     if (!usuarioLogado) {
-      alert('Faça login ou crie sua conta para montar seu pedido galáctico!');
+      notificar(
+        'Faça login ou crie sua conta para montar seu pedido galáctico!',
+        'aviso'
+      );
       navigate('/cadastro');
       return;
     }
@@ -76,16 +98,19 @@ function Menu() {
   }
 
   function toggleTopping(topping: string) {
-    setToppingsSelecionados((anteriores) => {
-      if (anteriores.includes(topping)) {
-        return anteriores.filter((t) => t !== topping);
-      }
-      if (anteriores.length >= 3) {
-        alert('Você pode escolher no máximo 3 toppings por item.');
-        return anteriores;
-      }
-      return [...anteriores, topping];
-    });
+    if (toppingsSelecionados.includes(topping)) {
+      setToppingsSelecionados((anteriores) =>
+        anteriores.filter((t) => t !== topping)
+      );
+      return;
+    }
+
+    if (toppingsSelecionados.length >= 3) {
+      notificar('Você pode escolher no máximo 3 toppings por item.', 'aviso');
+      return;
+    }
+
+    setToppingsSelecionados((anteriores) => [...anteriores, topping]);
   }
 
   function handleConfirmarAdicao() {
@@ -100,15 +125,16 @@ function Menu() {
       toppings: toppingsSelecionados,
     });
 
+    notificar(`${produtoModal.nome} adicionado à sua nave!`, 'sucesso');
     setProdutoModal(null);
     setToppingsSelecionados([]);
   }
 
   function handleFinalizarPedido() {
-  if (itens.length === 0) return;
-  setSacolaAberta(false);
-  navigate('/checkout');
-}
+    if (itens.length === 0) return;
+    setSacolaAberta(false);
+    navigate('/checkout');
+  }
 
   return (
     <main className="menu_section">
@@ -191,7 +217,6 @@ function Menu() {
         </div>
       </div>
 
-      {/* --- Modal de Escolha de Toppings --- */}
       {produtoModal && (
         <div
           className="modal_overlay"
@@ -259,7 +284,6 @@ function Menu() {
         </div>
       )}
 
-      {/* --- Barra Flutuante da Sacola --- */}
       {totalItens > 0 && (
         <div className="sacola_flutuante_bar">
           <div className="sacola_resumo">
@@ -280,7 +304,6 @@ function Menu() {
         </div>
       )}
 
-      {/* --- Gaveta Lateral / Modal da Sacola --- */}
       {sacolaAberta && (
         <div
           className="modal_overlay"

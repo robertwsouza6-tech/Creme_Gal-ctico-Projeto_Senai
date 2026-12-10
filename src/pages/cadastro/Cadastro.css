@@ -98,7 +98,6 @@ html, body {
   width: 100%;
 }
 
-/* Abas Entrar / Criar Conta */
 .auth_tabs {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -230,7 +229,6 @@ html, body {
   box-shadow: 0 0 12px rgba(215, 255, 98, 0.15);
 }
 
-/* --- Checkbox Obrigatório de Termos de Privacidade --- */
 .terms_checkbox_label {
   display: flex;
   align-items: flex-start;

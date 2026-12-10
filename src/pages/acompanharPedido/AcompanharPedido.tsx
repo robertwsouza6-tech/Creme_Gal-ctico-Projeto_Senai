@@ -3,6 +3,7 @@ import { Link, Navigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { formatarMoeda } from '../../context/CarrinhoContext';
 import { obterMediaPiloto } from '../ultimaPagina/UltimaPagina';
+import pedidoService from '../../services/pedidoService';
 import './AcompanharPedido.css';
 
 export interface DadosUltimoPedido {
@@ -63,34 +64,104 @@ const ETAPAS: EtapaEntrega[] = [
   },
 ];
 
+function lerPedidoLocal(usuarioLogado: string | null): DadosUltimoPedido | null {
+  const salvo = localStorage.getItem(STORAGE_PEDIDO_KEY);
+  if (!salvo) return null;
+
+  try {
+    const dados: DadosUltimoPedido = JSON.parse(salvo);
+    if (usuarioLogado && dados.cliente !== usuarioLogado) {
+      return null;
+    }
+    return dados;
+  } catch {
+    return null;
+  }
+}
+
 function AcompanharPedido() {
   const { usuarioLogado } = useAuth();
   const { media: mediaPiloto, quantidade: totalAvaliacoes } = obterMediaPiloto();
 
-  const [pedido] = useState<DadosUltimoPedido | null>(() => {
-    const salvo = localStorage.getItem(STORAGE_PEDIDO_KEY);
-    if (!salvo) return null;
-
-    try {
-      const dados: DadosUltimoPedido = JSON.parse(salvo);
-      if (usuarioLogado && dados.cliente !== usuarioLogado) {
-        return null;
-      }
-      return dados;
-    } catch {
-      return null;
-    }
-  });
-
+  const [pedido, setPedido] = useState<DadosUltimoPedido | null>(() =>
+    lerPedidoLocal(usuarioLogado)
+  );
+  const [carregandoPedido, setCarregandoPedido] = useState<boolean>(
+    () => !lerPedidoLocal(usuarioLogado)
+  );
   const [etapaAtual, setEtapaAtual] = useState<number>(() => {
-    return pedido?.etapaSalva ?? 0;
+    return lerPedidoLocal(usuarioLogado)?.etapaSalva ?? 0;
   });
+
+  useEffect(() => {
+    if (!usuarioLogado) return;
+
+    let ativo = true;
+
+    async function sincronizarPedidoAPI() {
+      try {
+        const pedidoAPI = await pedidoService.buscarUltimoPedido();
+        if (!ativo) return;
+
+        if (pedidoAPI && pedidoAPI.cliente === usuarioLogado) {
+          const codigoFormatado = pedidoAPI.codigo.startsWith('#')
+            ? pedidoAPI.codigo
+            : `#${pedidoAPI.codigo}`;
+
+          const localAtual = lerPedidoLocal(usuarioLogado);
+
+          if (localAtual && localAtual.codigo === codigoFormatado) {
+            setCarregandoPedido(false);
+            return;
+          }
+
+          const jaEntregue =
+            sessionStorage.getItem(`pedido_entregue_${codigoFormatado}`) ===
+            'true';
+
+          if (!jaEntregue) {
+            const horarioFormatado = pedidoAPI.criadoEm.includes('T')
+              ? new Date(pedidoAPI.criadoEm).toLocaleTimeString('pt-BR', {
+                  hour: '2-digit',
+                  minute: '2-digit',
+                })
+              : pedidoAPI.criadoEm;
+
+            const pedidoFormatado: DadosUltimoPedido = {
+              codigo: codigoFormatado,
+              cliente: pedidoAPI.cliente,
+              total: pedidoAPI.total,
+              pagamento: pedidoAPI.pagamento,
+              itensResumo: pedidoAPI.itensResumo,
+              criadoEm: horarioFormatado,
+              etapaSalva: 0,
+            };
+
+            setPedido(pedidoFormatado);
+            setEtapaAtual(0);
+          }
+        }
+      } catch {
+      } finally {
+        if (ativo) {
+          setCarregandoPedido(false);
+        }
+      }
+    }
+
+    sincronizarPedidoAPI();
+
+    return () => {
+      ativo = false;
+    };
+  }, [usuarioLogado]);
 
   useEffect(() => {
     if (!pedido) return;
 
     if (etapaAtual >= ETAPAS.length - 1) {
       localStorage.removeItem(STORAGE_PEDIDO_KEY);
+      sessionStorage.setItem(`pedido_entregue_${pedido.codigo}`, 'true');
       return;
     }
 
@@ -108,6 +179,22 @@ function AcompanharPedido() {
 
   if (!usuarioLogado) {
     return <Navigate to="/cadastro" replace />;
+  }
+
+  if (carregandoPedido) {
+    return (
+      <main className="tracking_section">
+        <div className="tracking_container">
+          <div className="tracking_vazio_card">
+            <span className="cs_span">- SINTONIZANDO RADAR</span>
+            <h2>
+              LOCALIZANDO <span className="h2_span">sua nave...</span>
+            </h2>
+            <p>Conectando com a estação espacial para verificar seus pedidos.</p>
+          </div>
+        </div>
+      </main>
+    );
   }
 
   if (!pedido) {
